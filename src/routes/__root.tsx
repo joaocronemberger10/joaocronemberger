@@ -77,11 +77,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "Lovable Generated Project" },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
+      { title: "João Cronemberger" },
+      {
+        name: "description",
+        content:
+          "Página pessoal de João Cronemberger: engenheiro e criador. Todos os seus projetos e redes em um só link.",
+      },
+      { name: "author", content: "João Cronemberger" },
+      { property: "og:site_name", content: "João Cronemberger" },
+      { property: "og:title", content: "João Cronemberger — Engenheiro e Criador" },
+      {
+        property: "og:description",
+        content:
+          "Página pessoal de João Cronemberger: engenheiro e criador. Todos os seus projetos e redes em um só link.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@Lovable" },

@@ -16,8 +16,32 @@ export const Route = createFileRoute("/")({
         content:
           "Link-in-bio de João Cronemberger: Diário Maná, Achados do João e Instagram em um só lugar.",
       },
-      { property: "og:type", content: "website" },
+      { property: "og:type", content: "profile" },
+      { property: "og:url", content: "https://joaocronemberger.app/" },
       { name: "twitter:card", content: "summary_large_image" },
+    ],
+    links: [{ rel: "canonical", href: "https://joaocronemberger.app/" }],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "ProfilePage",
+          url: "https://joaocronemberger.app/",
+          mainEntity: {
+            "@type": "Person",
+            name: "João Cronemberger",
+            alternateName: "@joao_cronemberger",
+            jobTitle: "Engenheiro e Criador",
+            url: "https://joaocronemberger.app/",
+            sameAs: [
+              "https://instagram.com/joao_cronemberger",
+              "https://diariodeoracaomana.lovable.app",
+              "https://collshp.com/joao2026?view=storefront",
+            ],
+          },
+        }),
+      },
     ],
   }),
   component: Index,
@@ -164,6 +188,7 @@ function Index() {
             <span className="kicker">@joao_cronemberger</span>
             <h1>
               João <em>Cronemberger</em>
+              <span className="sr-only"> — Engenheiro e Criador</span>
             </h1>
           </div>
 
