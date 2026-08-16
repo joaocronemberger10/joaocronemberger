@@ -188,6 +188,7 @@ function Index() {
             <span className="kicker">@joao_cronemberger</span>
             <h1>
               João <em>Cronemberger</em>
+              <span className="sr-only"> — Engenheiro e Criador</span>
             </h1>
           </div>
 
