@@ -144,8 +144,8 @@
 }
 
 /* ---- João Cronemberger link-in-bio ---- */
-body:has(.jc){overflow-x:hidden}
 .jc{
+  overflow-x:clip;
   --canvas:#0c0a08;
   --panel:#161209;
   --panel-2:#1d1810;
