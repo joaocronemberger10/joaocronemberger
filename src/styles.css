@@ -173,7 +173,7 @@ html:has(.jc),body:has(.jc){background:#0c0a08;color:#f4efe4}
 .jc .photo-wrap{position:absolute;inset:0;will-change:transform}
 .jc .photo{
   position:absolute;inset:-6% -10%;
-background:url('/public/joao-hero.jpg') center 12%/cover no-repeat;  transform:scale(1.12);
+background:url('/joao-hero.jpg') center 12%/cover no-repeat;  transform:scale(1.12);
   will-change:transform;
   filter:saturate(1.02) contrast(1.03);
 }
