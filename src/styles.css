@@ -142,3 +142,102 @@
     color: var(--color-foreground);
   }
 }
+
+/* ---- João Cronemberger link-in-bio ---- */
+html:has(.jc),body:has(.jc){background:#0c0a08;color:#f4efe4}
+.jc{
+  overflow-x:clip;
+  --canvas:#0c0a08;
+  --panel:#161209;
+  --panel-2:#1d1810;
+  --gold:#c9a24b;
+  --gold-hover:#e3bd6a;
+  --gold-muted:rgba(201,162,75,.28);
+  --gold-whisper:rgba(201,162,75,.10);
+  --text-primary:#f4efe4;
+  --text-secondary:#b8ab8f;
+  --display:'Fraunces',serif;
+  --body:'Manrope',sans-serif;
+  --mono:'Space Mono',monospace;
+  background:var(--canvas);
+  color:var(--text-primary);
+  font-family:var(--body);
+  -webkit-font-smoothing:antialiased;
+}
+.jc *{margin:0;padding:0;box-sizing:border-box}
+.jc a{color:inherit;text-decoration:none}
+
+.jc .hero{height:260vh;position:relative}
+.jc .stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+
+.jc .photo-wrap{position:absolute;inset:0;will-change:transform}
+.jc .photo{
+  position:absolute;inset:-6% -10%;
+  background:linear-gradient(160deg,#2a2318,#0c0a08) center/cover no-repeat; /* PLACEHOLDER: trocar pela foto real */
+  transform:scale(1.12);
+  will-change:transform;
+  filter:saturate(1.02) contrast(1.03);
+}
+.jc .grade{position:absolute;inset:0;background:
+  radial-gradient(120% 90% at 50% 30%, transparent 40%, rgba(12,10,8,.55) 100%),
+  linear-gradient(to bottom, rgba(12,10,8,.25) 0%, transparent 30%, transparent 55%, rgba(12,10,8,.92) 92%, var(--canvas) 100%);
+  pointer-events:none}
+.jc .gold-veil{position:absolute;inset:0;background:
+  radial-gradient(90% 60% at 50% 85%, var(--gold-whisper) 0%, transparent 60%);
+  opacity:0;pointer-events:none;will-change:opacity}
+
+.jc .frame{position:absolute;inset:18px;border:1px solid var(--gold-muted);pointer-events:none;
+  clip-path:inset(0 0 100% 0);will-change:clip-path;opacity:.9}
+@media(min-width:700px){.jc .frame{inset:28px}}
+
+.jc .band{position:absolute;left:0;right:0;text-align:center;padding:0 24px;opacity:0;transform:translateY(24px);will-change:opacity,transform;pointer-events:none}
+.jc .band .kicker{font-family:var(--mono);font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:var(--gold);display:block;margin-bottom:14px}
+.jc .band-1{top:9%}
+.jc .band-1 h1{font-family:var(--display);font-weight:300;font-size:clamp(40px,9.5vw,92px);line-height:1.02;letter-spacing:.01em;text-wrap:balance}
+.jc .band-1 h1 em{font-style:italic;color:var(--gold);font-weight:400}
+.jc .band-2{bottom:12%}
+.jc .band-2 p{font-family:var(--display);font-style:italic;font-weight:300;font-size:clamp(20px,4.6vw,34px);color:var(--text-primary);text-shadow:0 2px 24px rgba(12,10,8,.8)}
+.jc .band-3{bottom:10%}
+.jc .band-3 p{font-family:var(--mono);font-size:12px;letter-spacing:.28em;text-transform:uppercase;color:var(--text-secondary)}
+
+.jc .hint{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:10px;opacity:.85;will-change:opacity}
+.jc .hint span{font-family:var(--mono);font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:var(--text-secondary)}
+.jc .hint .line{width:1px;height:34px;background:linear-gradient(var(--gold),transparent);animation:jc-drip 2.2s ease-in-out infinite}
+@keyframes jc-drip{0%{transform:scaleY(0);transform-origin:top}45%{transform:scaleY(1);transform-origin:top}55%{transform:scaleY(1);transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+
+.jc .links{position:relative;max-width:680px;margin:0 auto;padding:64px 22px 40px;z-index:2}
+.jc .links::before{content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);width:1px;height:44px;background:linear-gradient(transparent,var(--gold))}
+.jc .links h2{font-family:var(--mono);font-size:11px;letter-spacing:.34em;text-transform:uppercase;color:var(--gold);text-align:center;margin-bottom:8px}
+.jc .links .sub{font-family:var(--display);font-style:italic;font-weight:300;text-align:center;color:var(--text-secondary);font-size:clamp(17px,3.8vw,22px);margin-bottom:44px}
+
+.jc .card{display:flex;align-items:center;gap:18px;background:linear-gradient(160deg,var(--panel-2),var(--panel));border:1px solid var(--gold-muted);padding:24px 22px;margin-bottom:18px;position:relative;overflow:hidden;transition:transform .45s cubic-bezier(.2,.8,.2,1),border-color .45s,box-shadow .45s;opacity:0;transform:translateY(26px)}
+.jc .card.in{opacity:1;transform:translateY(0)}
+.jc .card::after{content:"";position:absolute;inset:0;background:radial-gradient(70% 120% at 0% 50%,var(--gold-whisper),transparent 60%);opacity:0;transition:opacity .45s}
+.jc .card:hover{transform:translateY(-3px);border-color:var(--gold);box-shadow:0 18px 44px -18px rgba(201,162,75,.35)}
+.jc .card:hover::after{opacity:1}
+.jc .card .num{font-family:var(--mono);font-size:11px;color:var(--gold);letter-spacing:.2em;min-width:30px}
+.jc .card .txt{flex:1}
+.jc .card .txt strong{display:block;font-family:var(--display);font-weight:400;font-size:clamp(21px,4.8vw,27px);letter-spacing:.01em;margin-bottom:5px}
+.jc .card .txt span{color:var(--text-secondary);font-size:14.5px;line-height:1.5}
+.jc .card .arrow{color:var(--gold);font-size:20px;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.jc .card:hover .arrow{transform:translate(4px,-4px)}
+
+.jc .insta{display:flex;justify-content:center;margin-top:36px;opacity:0;transform:translateY(20px);transition:opacity .8s ease,transform .8s ease}
+.jc .insta.in{opacity:1;transform:translateY(0)}
+.jc .insta a{display:inline-flex;align-items:center;gap:12px;font-family:var(--mono);font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--text-secondary);border-bottom:1px solid var(--gold-muted);padding-bottom:8px;transition:color .35s,border-color .35s}
+.jc .insta a:hover{color:var(--gold);border-color:var(--gold)}
+.jc .insta svg{width:17px;height:17px;stroke:currentColor}
+
+.jc footer{text-align:center;padding:56px 20px 44px;color:var(--text-secondary)}
+.jc footer .mark{font-family:var(--display);font-style:italic;font-size:19px;color:var(--text-primary);margin-bottom:10px}
+.jc footer p{font-family:var(--mono);font-size:10px;letter-spacing:.26em;text-transform:uppercase;opacity:.65}
+
+@media(prefers-reduced-motion:reduce){
+  .jc .hero{height:100vh}
+  .jc .photo{transform:scale(1.04)}
+  .jc .band,.jc .gold-veil{opacity:1;transform:none}
+  .jc .band-2,.jc .band-3{display:none}
+  .jc .frame{clip-path:none}
+  .jc .hint{display:none}
+  .jc .card,.jc .insta{opacity:1;transform:none;transition:none}
+}
