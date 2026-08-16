@@ -144,6 +144,7 @@
 }
 
 /* ---- João Cronemberger link-in-bio ---- */
+html:has(.jc),body:has(.jc){background:#0c0a08;color:#f4efe4}
 .jc{
   overflow-x:clip;
   --canvas:#0c0a08;
