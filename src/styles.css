@@ -189,6 +189,7 @@ background:url('/joao-hero.jpg') center 12%/cover no-repeat;  transform:scale(1.
 .jc .frame{position:absolute;inset:18px;border:1px solid var(--gold-muted);pointer-events:none;
   clip-path:inset(0 0 100% 0);will-change:clip-path;opacity:.9}
 @media(min-width:700px){.jc .frame{inset:28px}}
+.jc .frame::before{content:"";position:absolute;inset:0;padding:1.5px;background:conic-gradient(from var(--jc-ember),transparent 0deg,transparent 270deg,var(--gold-muted) 314deg,var(--gold-hover) 336deg,var(--gold) 348deg,var(--gold-hover) 359deg,transparent 360deg);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:jc-ember-spin 3.6s linear infinite;pointer-events:none}
 
 .jc .band{position:absolute;left:0;right:0;text-align:center;padding:0 24px;opacity:0;transform:translateY(24px);will-change:opacity,transform;pointer-events:none}
 .jc .band .kicker{font-family:var(--mono);font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:var(--gold);display:block;margin-bottom:14px;text-shadow:0 1px 10px rgba(12,10,8,.9)}
@@ -242,6 +243,7 @@ background:url('/joao-hero.jpg') center 12%/cover no-repeat;  transform:scale(1.
   .jc .band,.jc .gold-veil{opacity:1;transform:none}
   .jc .band-2,.jc .band-3{display:none}
   .jc .frame{clip-path:none}
+  .jc .frame::before{animation:none}
   .jc .hint{display:none}
   .jc .card,.jc .insta{opacity:1;transform:none;transition:none}
   .jc .card::before{animation:none}
