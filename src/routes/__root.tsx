@@ -84,6 +84,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "Página pessoal de João Cronemberger: engenheiro e criador. Todos os seus projetos e redes em um só link.",
       },
       { name: "author", content: "João Cronemberger" },
+      {
+        name: "google-site-verification",
+        content: "UYQUeQ6ioet3zRwUKAAiPNu2t1HHoBGMK-162e_d5WM",
+      },
       { property: "og:site_name", content: "João Cronemberger" },
       { property: "og:title", content: "João Cronemberger — Engenheiro e Criador" },
       {
