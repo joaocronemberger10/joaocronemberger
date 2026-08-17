@@ -144,6 +144,7 @@
 }
 
 /* ---- João Cronemberger link-in-bio ---- */
+@property --jc-ember{syntax:'<angle>';inherits:false;initial-value:0deg}
 html:has(.jc),body:has(.jc){background:#0c0a08;color:#f4efe4}
 .jc{
   overflow-x:clip;
@@ -213,6 +214,7 @@ background:url('/joao-hero.jpg') center 12%/cover no-repeat;  transform:scale(1.
 
 .jc .card{display:flex;align-items:center;gap:18px;background:linear-gradient(160deg,var(--panel-2),var(--panel));border:1px solid rgba(201,162,75,.62);padding:24px 22px;margin-bottom:18px;position:relative;overflow:hidden;box-shadow:0 0 22px -9px rgba(201,162,75,.3);transition:transform .45s cubic-bezier(.2,.8,.2,1),border-color .45s,box-shadow .45s;opacity:0;transform:translateY(26px)}
 .jc .card.in{opacity:1;transform:translateY(0)}
+.jc .card::before{content:"";position:absolute;inset:0;padding:1.5px;background:conic-gradient(from var(--jc-ember),transparent 0deg,transparent 270deg,var(--gold-muted) 314deg,var(--gold-hover) 336deg,var(--gold) 348deg,var(--gold-hover) 359deg,transparent 360deg);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:jc-ember-spin 3.6s linear infinite;pointer-events:none}
 .jc .card::after{content:"";position:absolute;inset:0;background:radial-gradient(70% 120% at 0% 50%,var(--gold-whisper),transparent 60%);opacity:0;transition:opacity .45s}
 .jc .card:hover{transform:translateY(-3px);border-color:var(--gold);box-shadow:0 18px 44px -18px rgba(201,162,75,.35)}
 .jc .card:hover::after{opacity:1}
@@ -222,6 +224,7 @@ background:url('/joao-hero.jpg') center 12%/cover no-repeat;  transform:scale(1.
 .jc .card .txt span{color:var(--text-secondary);font-size:14.5px;line-height:1.5}
 .jc .card .arrow{color:var(--gold);font-size:20px;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
 .jc .card:hover .arrow{transform:translate(4px,-4px)}
+@keyframes jc-ember-spin{to{--jc-ember:360deg}}
 
 .jc .insta{display:flex;justify-content:center;margin-top:36px;opacity:0;transform:translateY(20px);transition:opacity .8s ease,transform .8s ease}
 .jc .insta.in{opacity:1;transform:translateY(0)}
@@ -241,4 +244,5 @@ background:url('/joao-hero.jpg') center 12%/cover no-repeat;  transform:scale(1.
   .jc .frame{clip-path:none}
   .jc .hint{display:none}
   .jc .card,.jc .insta{opacity:1;transform:none;transition:none}
+  .jc .card::before{animation:none}
 }
