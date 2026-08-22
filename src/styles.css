@@ -223,18 +223,9 @@ background:url('/joao-hero.jpg') center 12%/cover no-repeat;  transform:scale(1.
 .jc .card .txt{flex:1}
 .jc .card .txt strong{display:block;font-family:var(--display);font-weight:400;font-size:clamp(21px,4.8vw,27px);letter-spacing:.01em;margin-bottom:5px}
 .jc .card .txt span{color:var(--text-secondary);font-size:14.5px;line-height:1.5}
-.jc .card .arrow{color:var(--gold);display:inline-flex;position:relative;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.jc .card .arrow{color:var(--gold);display:inline-flex;transition:transform .45s cubic-bezier(.2,.8,.2,1);animation:jc-arrow-glow 2.6s ease-in-out infinite}
 .jc .card .arrow svg{width:19px;height:19px;stroke:currentColor}
-.jc .card .arrow::after{content:"";position:absolute;inset:0;
-  background:linear-gradient(115deg,transparent 25%,var(--gold-hover) 42%,var(--text-primary) 50%,var(--gold-hover) 58%,transparent 75%);
-  background-size:280% 100%;
-  -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cline x1='7' y1='17' x2='17' y2='7'/%3E%3Cpolyline points='7 7 17 7 17 17'/%3E%3C/svg%3E");
-  mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cline x1='7' y1='17' x2='17' y2='7'/%3E%3Cpolyline points='7 7 17 7 17 17'/%3E%3C/svg%3E");
-  -webkit-mask-size:contain;mask-size:contain;
-  -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
-  animation:jc-arrow-shimmer 2.6s ease-in-out infinite;
-  pointer-events:none}
-@keyframes jc-arrow-shimmer{0%{background-position:140% 0}100%{background-position:-140% 0}}
+@keyframes jc-arrow-glow{0%,100%{color:var(--gold)}50%{color:var(--text-primary)}}
 .jc .card:hover .arrow{transform:translate(4px,-4px)}
 @keyframes jc-ember-spin{to{--jc-ember:360deg}}
 
@@ -258,5 +249,5 @@ background:url('/joao-hero.jpg') center 12%/cover no-repeat;  transform:scale(1.
   .jc .hint{display:none}
   .jc .card,.jc .insta{opacity:1;transform:none;transition:none}
   .jc .card::before{animation:none}
-  .jc .card .arrow::after{animation:none}
+  .jc .card .arrow{animation:none}
 }
