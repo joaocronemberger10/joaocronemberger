@@ -222,7 +222,12 @@ function Index() {
             <strong>Diário Maná</strong>
             <span>Diário digital de oração. Sua rotina com Deus, organizada em um só lugar.</span>
           </span>
-          <span className="arrow">↗</span>
+          <span className="arrow">
+            <svg viewBox="0 0 24 24" fill="none" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <line x1="7" y1="17" x2="17" y2="7" />
+              <polyline points="7 7 17 7 17 17" />
+            </svg>
+          </span>
         </a>
 
         <a
@@ -236,7 +241,12 @@ function Index() {
             <strong>Achados do João</strong>
             <span>Minha vitrine. Os produtos que eu uso, testo e recomendo.</span>
           </span>
-          <span className="arrow">↗</span>
+          <span className="arrow">
+            <svg viewBox="0 0 24 24" fill="none" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <line x1="7" y1="17" x2="17" y2="7" />
+              <polyline points="7 7 17 7 17 17" />
+            </svg>
+          </span>
         </a>
 
         <div className="insta">

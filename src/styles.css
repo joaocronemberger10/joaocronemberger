@@ -223,7 +223,8 @@ background:url('/joao-hero.jpg') center 12%/cover no-repeat;  transform:scale(1.
 .jc .card .txt{flex:1}
 .jc .card .txt strong{display:block;font-family:var(--display);font-weight:400;font-size:clamp(21px,4.8vw,27px);letter-spacing:.01em;margin-bottom:5px}
 .jc .card .txt span{color:var(--text-secondary);font-size:14.5px;line-height:1.5}
-.jc .card .arrow{color:var(--gold);font-size:20px;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.jc .card .arrow{color:var(--gold);display:inline-flex;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.jc .card .arrow svg{width:19px;height:19px;stroke:currentColor}
 .jc .card:hover .arrow{transform:translate(4px,-4px)}
 @keyframes jc-ember-spin{to{--jc-ember:360deg}}
 
