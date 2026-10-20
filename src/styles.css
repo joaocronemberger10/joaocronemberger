@@ -145,12 +145,12 @@
 
 /* ---- João Cronemberger link-in-bio ---- */
 @property --jc-ember{syntax:'<angle>';inherits:false;initial-value:0deg}
-html:has(.jc),body:has(.jc){background:#0c0a08;color:#f4efe4}
+html:has(.jc),body:has(.jc){background:#050602;color:#f4efe4}
 .jc{
   overflow-x:clip;
-  --canvas:#0c0a08;
-  --panel:#161209;
-  --panel-2:#1d1810;
+  --canvas:#050602;
+  --panel:#120e08;
+  --panel-2:#1a150d;
   --gold:#c9a24b;
   --gold-hover:#e3bd6a;
   --gold-muted:rgba(201,162,75,.28);
@@ -168,86 +168,117 @@ html:has(.jc),body:has(.jc){background:#0c0a08;color:#f4efe4}
 .jc *{margin:0;padding:0;box-sizing:border-box}
 .jc a{color:inherit;text-decoration:none}
 
-.jc .hero{height:260vh;position:relative}
+/* Scroll track: the sticky stage stays put while scrolling scrubs the video. */
+.jc .scrub{height:320vh;height:320svh;position:relative}
 .jc .stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
 
-.jc .photo-wrap{position:absolute;inset:0;will-change:transform}
-.jc .photo{
-  position:absolute;inset:-6% -10%;
-background:url('/joao-hero.jpg') center 12%/cover no-repeat;  transform:scale(1.12);
-  will-change:transform;
-  filter:saturate(1.02) contrast(1.03);
-}
-.jc .grade{position:absolute;inset:0;background:
-  radial-gradient(120% 90% at 50% 30%, transparent 40%, rgba(12,10,8,.55) 100%),
-  linear-gradient(to bottom, rgba(12,10,8,.72) 0%, rgba(12,10,8,.4) 16%, transparent 38%, transparent 55%, rgba(12,10,8,.92) 92%, var(--canvas) 100%);
-  pointer-events:none}
-.jc .gold-veil{position:absolute;inset:0;background:
-  radial-gradient(90% 60% at 50% 85%, var(--gold-whisper) 0%, transparent 60%);
-  opacity:0;pointer-events:none;will-change:opacity}
+/* ---- Mobile / portrait (default): avatar fills the screen, links below his hand ---- */
+.jc .film{position:absolute;inset:0}
+.jc .avatar{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;background:var(--canvas);pointer-events:none}
+.jc .panel{position:absolute;left:0;right:0;bottom:0;height:64%;pointer-events:none;
+  background:linear-gradient(to bottom,transparent 0%,rgba(5,6,2,.78) 26%,rgba(5,6,2,.94) 48%,var(--canvas) 78%)}
+.jc .ui{position:absolute;left:0;right:0;bottom:0;padding:0 16px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;max-width:520px;margin:0 auto}
 
-.jc .frame{position:absolute;inset:18px;border:1px solid var(--gold-muted);pointer-events:none;
-  clip-path:inset(0 0 100% 0);will-change:clip-path;opacity:.9}
-@media(min-width:700px){.jc .frame{inset:28px}}
-.jc .frame::before{content:"";position:absolute;inset:0;padding:1.5px;background:conic-gradient(from var(--jc-ember),transparent 0deg,transparent 270deg,var(--gold-muted) 314deg,var(--gold-hover) 336deg,var(--gold) 348deg,var(--gold-hover) 359deg,transparent 360deg);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:jc-ember-spin 3.6s linear infinite;pointer-events:none}
+.jc .head{text-align:center;margin-bottom:14px}
+.jc .kicker{font-family:var(--mono);font-size:10px;letter-spacing:.32em;text-transform:uppercase;color:var(--gold);display:block;margin-bottom:6px}
+.jc .head h1{font-family:var(--display);font-weight:300;font-size:clamp(26px,7.4vw,34px);line-height:1.05;letter-spacing:.01em;text-shadow:0 2px 14px rgba(5,6,2,.9)}
+.jc .head h1 em{font-style:italic;color:var(--gold);font-weight:400}
+.jc .head .sub{font-family:var(--display);font-style:italic;font-weight:300;color:var(--text-secondary);font-size:15px;margin-top:4px}
 
-.jc .band{position:absolute;left:0;right:0;text-align:center;padding:0 24px;opacity:0;transform:translateY(24px);will-change:opacity,transform;pointer-events:none}
-.jc .band .kicker{font-family:var(--mono);font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:var(--gold);display:block;margin-bottom:14px;text-shadow:0 1px 10px rgba(12,10,8,.9)}
-.jc .band-1{top:9%}
-.jc .band-1 h1{font-family:var(--display);font-weight:300;font-size:clamp(40px,9.5vw,92px);line-height:1.02;letter-spacing:.01em;text-wrap:balance;text-shadow:0 2px 14px rgba(12,10,8,.85),0 10px 44px rgba(12,10,8,.6)}
-.jc .band-1 h1 em{font-style:italic;color:var(--gold);font-weight:400}
-.jc .band-2{bottom:12%}
-.jc .band-2 p{font-family:var(--display);font-style:italic;font-weight:300;font-size:clamp(20px,4.6vw,34px);color:var(--text-primary);text-shadow:0 2px 24px rgba(12,10,8,.8)}
-.jc .band-3{bottom:10%}
-.jc .band-3 p{font-family:var(--mono);font-size:12px;letter-spacing:.28em;text-transform:uppercase;color:var(--text-secondary)}
-
-.jc .hint{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:10px;opacity:1;will-change:opacity}
-.jc .hint span{font-family:var(--mono);font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--text-primary);text-shadow:0 1px 8px rgba(12,10,8,.9)}
-.jc .hint .line{width:2px;height:52px;border-radius:2px;background:linear-gradient(var(--gold-hover),var(--gold) 55%,transparent);animation:jc-drip 1.7s ease-in-out infinite;filter:drop-shadow(0 0 6px rgba(201,162,75,.55))}
-.jc .hint::after{content:"";width:11px;height:11px;border-right:2px solid var(--gold-hover);border-bottom:2px solid var(--gold-hover);transform:rotate(45deg);margin-top:-4px;filter:drop-shadow(0 0 5px rgba(201,162,75,.5));animation:jc-nudge 1.7s ease-in-out infinite}
-@keyframes jc-drip{0%{transform:scaleY(0);transform-origin:top}45%{transform:scaleY(1);transform-origin:top}55%{transform:scaleY(1);transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
-@keyframes jc-nudge{0%,100%{transform:rotate(45deg) translate(0,0);opacity:.45}50%{transform:rotate(45deg) translate(5px,5px);opacity:1}}
-
-.jc .links{position:relative;max-width:680px;margin:0 auto;padding:64px 22px 40px;z-index:2}
-.jc .links::before{content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);width:1px;height:44px;background:linear-gradient(transparent,var(--gold))}
-.jc .links h2{font-family:var(--mono);font-size:11px;letter-spacing:.34em;text-transform:uppercase;color:var(--gold);text-align:center;margin-bottom:8px}
-.jc .links .sub{font-family:var(--display);font-style:italic;font-weight:300;text-align:center;color:var(--text-secondary);font-size:clamp(17px,3.8vw,22px);margin-bottom:44px}
-
-.jc .card{display:flex;align-items:center;gap:18px;background:linear-gradient(160deg,var(--panel-2),var(--panel));border:1px solid rgba(201,162,75,.62);padding:24px 22px;margin-bottom:18px;position:relative;overflow:hidden;box-shadow:0 0 22px -9px rgba(201,162,75,.3);transition:transform .45s cubic-bezier(.2,.8,.2,1),border-color .45s,box-shadow .45s;opacity:0;transform:translateY(26px)}
-.jc .card.in{opacity:1;transform:translateY(0)}
+.jc .cards{display:flex;flex-direction:column;gap:10px}
+.jc .card{--hl:0;display:flex;align-items:center;gap:14px;padding:14px 16px;position:relative;overflow:hidden;cursor:pointer;
+  background:linear-gradient(160deg,rgba(26,21,13,.92),rgba(18,14,8,.92));
+  border:1px solid color-mix(in srgb,var(--gold-hover) calc(var(--hl)*100%),rgba(201,162,75,.62));
+  box-shadow:0 0 calc(10px + var(--hl)*34px) calc(-6px + var(--hl)*4px) rgba(227,189,106,calc(.25 + var(--hl)*.5));
+  transform:scale(calc(1 - var(--hl)*.012));
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  animation:jc-rise .8s cubic-bezier(.2,.8,.2,1) both;
+  -webkit-tap-highlight-color:transparent;outline:none}
+.jc .card:focus-visible{outline:2px solid var(--gold-hover);outline-offset:3px}
+/* Ember border sweep (kept from the previous design). */
 .jc .card::before{content:"";position:absolute;inset:0;padding:1.5px;background:conic-gradient(from var(--jc-ember),transparent 0deg,transparent 270deg,var(--gold-muted) 314deg,var(--gold-hover) 336deg,var(--gold) 348deg,var(--gold-hover) 359deg,transparent 360deg);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:jc-ember-spin 3.6s linear infinite;pointer-events:none}
-.jc .card::after{content:"";position:absolute;inset:0;background:radial-gradient(70% 120% at 0% 50%,var(--gold-whisper),transparent 60%);opacity:0;transition:opacity .45s}
-.jc .card:hover{transform:translateY(-3px);border-color:var(--gold);box-shadow:0 18px 44px -18px rgba(201,162,75,.35)}
-.jc .card:hover::after{opacity:1}
-.jc .card .num{font-family:var(--mono);font-size:11px;color:var(--gold);letter-spacing:.2em;min-width:30px}
-.jc .card .txt{flex:1}
-.jc .card .txt strong{display:block;font-family:var(--display);font-weight:400;font-size:clamp(21px,4.8vw,27px);letter-spacing:.01em;margin-bottom:5px}
-.jc .card .txt span{color:var(--text-secondary);font-size:14.5px;line-height:1.5}
-.jc .card .arrow{color:var(--gold);display:inline-flex;transition:transform .45s cubic-bezier(.2,.8,.2,1);animation:jc-arrow-glow 2.6s ease-in-out infinite}
-.jc .card .arrow svg{width:19px;height:19px;stroke:currentColor}
+/* Gold "selected" fill + glint, driven by --hl in sync with the video. */
+.jc .card::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:var(--hl);
+  background:
+    radial-gradient(circle at 5% 30%,rgba(255,236,180,.85) 0,rgba(255,226,150,.35) 3%,transparent 9%),
+    linear-gradient(115deg,transparent 18%,rgba(255,240,200,.16) 30%,transparent 42%),
+    linear-gradient(160deg,rgba(201,162,75,.5),rgba(150,118,52,.38))}
+.jc .card .num{font-family:var(--mono);font-size:11px;color:var(--gold);letter-spacing:.2em;min-width:24px;position:relative;z-index:1}
+.jc .card .txt{flex:1;min-width:0;position:relative;z-index:1}
+.jc .card .txt strong{display:block;font-family:var(--display);font-weight:400;font-size:19px;letter-spacing:.01em;margin-bottom:2px}
+.jc .card .txt span{display:block;color:var(--text-secondary);font-size:12.5px;line-height:1.4;color:color-mix(in srgb,var(--text-primary) calc(var(--hl)*70%),var(--text-secondary))}
+.jc .card .arrow{color:var(--gold);display:inline-flex;position:relative;z-index:1;transition:transform .45s cubic-bezier(.2,.8,.2,1);animation:jc-arrow-glow 2.6s ease-in-out infinite}
+.jc .card .arrow svg{width:18px;height:18px;stroke:currentColor}
+.jc .card .tag{font-family:var(--mono);font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);border:1px solid var(--gold-muted);padding:4px 7px;position:relative;z-index:1;white-space:nowrap}
+.jc .card.soon{cursor:default}
+.jc .card:hover .arrow{transform:translate(3px,-3px)}
 @keyframes jc-arrow-glow{0%,100%{color:var(--gold)}50%{color:var(--text-primary)}}
-.jc .card:hover .arrow{transform:translate(4px,-4px)}
 @keyframes jc-ember-spin{to{--jc-ember:360deg}}
+@keyframes jc-rise{from{opacity:0;translate:0 18px}}
 
-.jc .insta{display:flex;justify-content:center;margin-top:36px;opacity:0;transform:translateY(20px);transition:opacity .8s ease,transform .8s ease}
-.jc .insta.in{opacity:1;transform:translateY(0)}
-.jc .insta a{display:inline-flex;align-items:center;gap:12px;font-family:var(--mono);font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--text-secondary);border-bottom:1px solid var(--gold-muted);padding-bottom:8px;transition:color .35s,border-color .35s}
+.jc .insta{display:flex;justify-content:center;margin-top:16px;animation:jc-rise .8s .6s cubic-bezier(.2,.8,.2,1) both}
+.jc .insta a{display:inline-flex;align-items:center;gap:10px;font-family:var(--mono);font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--text-secondary);border-bottom:1px solid var(--gold-muted);padding-bottom:6px;transition:color .35s,border-color .35s}
 .jc .insta a:hover{color:var(--gold);border-color:var(--gold)}
-.jc .insta svg{width:17px;height:17px;stroke:currentColor}
+.jc .insta svg{width:16px;height:16px;stroke:currentColor}
 
-.jc footer{text-align:center;padding:56px 20px 44px;color:var(--text-secondary)}
-.jc footer .mark{font-family:var(--display);font-style:italic;font-size:19px;color:var(--text-primary);margin-bottom:10px}
-.jc footer p{font-family:var(--mono);font-size:10px;letter-spacing:.26em;text-transform:uppercase;opacity:.65}
+.jc footer{text-align:center;margin-top:14px;color:var(--text-secondary)}
+.jc footer .mark{display:none}
+.jc footer p{font-family:var(--mono);font-size:9px;letter-spacing:.26em;text-transform:uppercase;opacity:.6}
+
+.jc .hint{position:absolute;top:18px;right:16px;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+.jc .hint span{font-family:var(--mono);font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:var(--text-primary);writing-mode:vertical-rl;text-shadow:0 1px 8px rgba(5,6,2,.9)}
+.jc .hint .line{width:2px;height:40px;border-radius:2px;background:linear-gradient(var(--gold-hover),var(--gold) 55%,transparent);animation:jc-drip 1.7s ease-in-out infinite;filter:drop-shadow(0 0 6px rgba(201,162,75,.55))}
+@keyframes jc-drip{0%{transform:scaleY(0);transform-origin:top}45%{transform:scaleY(1);transform-origin:top}55%{transform:scaleY(1);transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+
+@media(max-height:700px){
+  .jc .head .sub{display:none}
+  .jc .card{padding:11px 14px}
+  .jc .card .txt span{font-size:11.5px}
+  .jc .insta{margin-top:12px}
+  .jc footer{display:none}
+}
+
+/* ---- Desktop / landscape: the whole 16:9 scene, real UI laid over the video's cards ---- */
+@media (min-aspect-ratio:1/1) and (min-width:740px) and (min-height:560px){
+  .jc .film{--fw:min(177.78vh,135vw);--fw:min(177.78svh,135vw);inset:auto;width:var(--fw);aspect-ratio:16/9;left:calc(50% - var(--fw)*.52);top:50%;transform:translateY(-50%);container-type:inline-size}
+  .jc .film::after{content:"";position:absolute;inset:-1px;pointer-events:none;
+    background:linear-gradient(to bottom,var(--canvas),transparent 5%,transparent 95%,var(--canvas)),linear-gradient(to right,var(--canvas),transparent 4%,transparent 96%,var(--canvas))}
+  .jc .avatar{object-fit:fill}
+  /* Hides the UI baked into the footage; only the avatar side stays visible. */
+  .jc .panel{left:39.5%;right:0;top:0;bottom:0;height:auto;
+    background:
+      radial-gradient(60% 45% at 0% 45%,rgba(40,28,16,.55),transparent 70%),
+      linear-gradient(to right,rgba(10,8,4,0) 0%,rgba(10,8,4,.9) 9%,#090703 14%,#060602 45%,var(--canvas) 70%)}
+  .jc .ui{position:absolute;inset:0;padding:0;display:block;max-width:none}
+  .jc .head,.jc .insta,.jc footer{position:absolute;left:38.6%;width:47.5%;margin:0}
+  .jc .head{top:9.5%}
+  .jc .kicker{font-size:max(10px,.62cqw);margin-bottom:.7cqw}
+  .jc .head h1{font-size:max(26px,2.6cqw)}
+  .jc .head .sub{font-size:max(14px,1.15cqw);margin-top:.3cqw;display:block}
+  .jc .cards{display:block}
+  .jc .card{position:absolute;left:38.6%;width:47.5%;height:14.1%;padding:0 2.2cqw 0 2cqw;gap:1.3cqw;
+    -webkit-backdrop-filter:none;backdrop-filter:none;background:linear-gradient(160deg,var(--panel-2),var(--panel));
+    /* Left edge fades out so his hand, resting on the card in the footage, stays visible. */
+    -webkit-mask-image:linear-gradient(to right,transparent 0,#000 3.4%);mask-image:linear-gradient(to right,transparent 0,#000 3.4%)}
+  .jc .card-1{top:26.2%}
+  .jc .card-2{top:43%}
+  .jc .card-3{top:59.7%}
+  .jc .card .num{font-size:max(10px,.6cqw);min-width:3.2cqw}
+  .jc .card .txt strong{font-size:max(17px,1.85cqw);margin-bottom:.35cqw}
+  .jc .card .txt span{font-size:max(12px,.92cqw)}
+  .jc .card .arrow svg{width:max(16px,1.2cqw);height:max(16px,1.2cqw)}
+  .jc .insta{top:77.5%;display:flex;animation-delay:.6s}
+  .jc .insta a{font-size:max(10px,.7cqw)}
+  .jc footer{top:88.5%;display:block}
+  .jc footer .mark{display:block;font-family:var(--display);font-style:italic;font-size:max(15px,1.2cqw);color:var(--text-primary);margin-bottom:.5cqw}
+  .jc footer p{font-size:max(9px,.55cqw)}
+  .jc .hint{top:auto;bottom:5vh;right:3vw}
+}
 
 @media(prefers-reduced-motion:reduce){
-  .jc .hero{height:100vh}
-  .jc .photo{transform:scale(1.04)}
-  .jc .band,.jc .gold-veil{opacity:1;transform:none}
-  .jc .band-2,.jc .band-3{display:none}
-  .jc .frame{clip-path:none}
-  .jc .frame::before{animation:none}
+  .jc .scrub{height:100vh;height:100svh}
   .jc .hint{display:none}
-  .jc .card,.jc .insta{opacity:1;transform:none;transition:none}
-  .jc .card::before{animation:none}
-  .jc .card .arrow{animation:none}
+  .jc .card,.jc .insta{animation:none}
+  .jc .card::before,.jc .card .arrow{animation:none}
+  .jc .card:hover,.jc .card:focus-visible{--hl:1}
 }

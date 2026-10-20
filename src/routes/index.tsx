@@ -8,16 +8,20 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Link-in-bio de João Cronemberger: Diário Maná, Achados do João e Instagram em um só lugar.",
+          "Link-in-bio de João Cronemberger: Diário Maná, Achados do João, StudioUIX e Instagram em um só lugar.",
       },
       { property: "og:title", content: "João Cronemberger — Engenheiro e Criador" },
       {
         property: "og:description",
         content:
-          "Link-in-bio de João Cronemberger: Diário Maná, Achados do João e Instagram em um só lugar.",
+          "Link-in-bio de João Cronemberger: Diário Maná, Achados do João, StudioUIX e Instagram em um só lugar.",
       },
       { property: "og:type", content: "profile" },
       { property: "og:url", content: "https://joaocronemberger.app/" },
+      {
+        property: "og:image",
+        content: "https://joaocronemberger.app/media/joao-links-desktop.jpg",
+      },
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [{ rel: "canonical", href: "https://joaocronemberger.app/" }],
@@ -47,224 +51,342 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
+// Must match the desktop @media query in styles.css.
+const DESKTOP_MQ = "(min-aspect-ratio: 1/1) and (min-width: 740px) and (min-height: 560px)";
+
+const MEDIA = {
+  desktop: { src: "/media/joao-links-desktop", poster: "/media/joao-links-desktop.jpg" },
+  mobile: { src: "/media/joao-links-mobile", poster: "/media/joao-links-mobile.jpg" },
+};
+
+// Video timeline (seconds). `seg` is the gesture played when a link is
+// hovered/tapped; `glow` is when the card lights up in the video
+// [fade-in start, full, hold end, fade-out end], measured from the footage.
+const INTRO = { seg: [0.8, 2.6] as const };
+const LINKS = [
+  {
+    num: "01",
+    title: "Diário Maná",
+    desc: "Diário digital de oração. Sua rotina com Deus, organizada em um só lugar.",
+    href: "https://diariodeoracaomana.lovable.app",
+    seg: [3.0, 5.0],
+    glow: [3.6, 3.85, 4.05, 4.7],
+  },
+  {
+    num: "02",
+    title: "Achados do João",
+    desc: "Minha vitrine. Os produtos que eu uso, testo e recomendo.",
+    href: "https://collshp.com/joao2026?view=storefront",
+    seg: [5.2, 7.6],
+    glow: [5.85, 6.2, 6.45, 6.95],
+  },
+  {
+    num: "03",
+    title: "StudioUIX",
+    desc: "Design, tecnologia e ideias para um mundo mais intencional.",
+    // TODO: link do StudioUIX. Enquanto vazio, o card aparece como "em breve".
+    href: "",
+    seg: [7.8, 10],
+    glow: [8.6, 8.85, 9.05, 9.6],
+  },
+] as const;
+
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 
-function bandOpacity(p: number, inA: number, inB: number, outA: number, outB: number) {
-  if (p < inA || p > outB) return 0;
-  if (p < inB) return ease((p - inA) / (inB - inA));
-  if (p > outA) return 1 - ease((p - outA) / (outB - outA));
+function envelope(t: number, [a, b, c, d]: readonly [number, number, number, number]) {
+  if (t <= a || t >= d) return 0;
+  if (t < b) return ease((t - a) / (b - a));
+  if (t > c) return 1 - ease((t - c) / (d - c));
   return 1;
 }
 
+type Play = { end: number; navAt: number; href: string };
+
 function Index() {
-  const heroRef = useRef<HTMLElement | null>(null);
-  const photoRef = useRef<HTMLDivElement | null>(null);
-  const wrapRef = useRef<HTMLDivElement | null>(null);
-  const veilRef = useRef<HTMLDivElement | null>(null);
-  const frameRef = useRef<HTMLDivElement | null>(null);
-  const b1Ref = useRef<HTMLDivElement | null>(null);
-  const b2Ref = useRef<HTMLDivElement | null>(null);
-  const b3Ref = useRef<HTMLDivElement | null>(null);
+  const trackRef = useRef<HTMLElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
   const hintRef = useRef<HTMLDivElement | null>(null);
-  const revealRef = useRef<HTMLDivElement | null>(null);
+  const cardRefs = useRef<(HTMLElement | null)[]>([]);
+  const playRef = useRef<
+    (seg: readonly [number, number], navHref?: string, navAt?: number) => void
+  >(() => {});
+  const pointerType = useRef("mouse");
 
   useEffect(() => {
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-    const hero = heroRef.current;
-    const photo = photoRef.current;
-    const wrap = wrapRef.current;
-    const veil = veilRef.current;
-    const frame = frameRef.current;
-    const b1 = b1Ref.current;
-    const b2 = b2Ref.current;
-    const b3 = b3Ref.current;
+    const track = trackRef.current;
+    const video = videoRef.current;
     const hint = hintRef.current;
-    if (!hero || !photo || !wrap || !veil || !frame || !b1 || !b2 || !b3 || !hint) return;
+    if (!track || !video || !hint) return;
 
-    const lastO = new WeakMap<HTMLElement, number>();
-    function setBand(el: HTMLElement, o: number) {
-      const last = lastO.get(el);
-      if (last !== undefined && Math.abs(last - o) < 0.004) return;
-      lastO.set(el, o);
-      el.style.opacity = String(o);
-      el.style.transform = "translateY(" + ((1 - o) * 24).toFixed(1) + "px)";
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+    const desktop = matchMedia(DESKTOP_MQ);
+    let objectUrl: string | null = null;
+    let loadId = 0;
+
+    function load() {
+      const m = desktop.matches ? MEDIA.desktop : MEDIA.mobile;
+      const id = ++loadId;
+      const webm = video!.canPlayType('video/webm; codecs="vp9"') !== "";
+      const src = m.src + (webm ? ".webm" : ".mp4");
+      video!.poster = m.poster;
+      if (reduce.matches) {
+        video!.removeAttribute("src");
+        video!.load();
+        return;
+      }
+      // Fully buffered blob = reliable frame-accurate seeking while scrubbing.
+      fetch(src)
+        .then((r) => (r.ok ? r.blob() : Promise.reject(r.status)))
+        .then((b) => URL.createObjectURL(b))
+        .catch(() => src)
+        .then((url) => {
+          if (id !== loadId) return;
+          if (objectUrl) URL.revokeObjectURL(objectUrl);
+          objectUrl = url.startsWith("blob:") ? url : null;
+          video!.src = url;
+          video!.load();
+        });
     }
 
+    const DUR = 10;
     let target = 0;
-    let shown = -1;
-    let raf: number | null = null;
+    let shown = 0;
+    let play: Play | null = null;
+    let raf = 0;
     let lastT = 0;
+    const lastGlow: number[] = [];
 
     function measure() {
-      const r = hero!.getBoundingClientRect();
+      const r = track!.getBoundingClientRect();
       const total = r.height - innerHeight;
-      target = total > 0 ? clamp(-r.top / total, 0, 1) : 1;
+      const p = total > 0 ? clamp(-r.top / total, 0, 1) : 0;
+      target = p * (DUR - 0.05);
+      hint!.style.opacity = (1 - clamp(p / 0.06, 0, 1)).toFixed(2);
     }
 
-    function frameLoop(t: number) {
-      raf = null;
+    function stopPlay() {
+      if (!play) return;
+      play = null;
+      video!.pause();
+      shown = video!.currentTime;
+    }
+
+    playRef.current = (seg, navHref = "", navAt = 0) => {
+      if (reduce.matches || video!.readyState < 2) {
+        if (navHref) location.assign(navHref);
+        return;
+      }
+      play = { end: seg[1], navAt, href: navHref };
+      video!.currentTime = seg[0];
+      video!.play().catch(() => {
+        play = null;
+        if (navHref) location.assign(navHref);
+      });
+    };
+
+    function tick(t: number) {
+      raf = requestAnimationFrame(tick);
       const dt = Math.min(48, t - (lastT || t));
       lastT = t;
-      const k = 1 - Math.pow(1 - 0.14, dt / 16.67);
-      shown = shown < 0 ? target : shown + (target - shown) * k;
+      let now: number;
 
-      const p = shown;
-      const scale = 1.12 - 0.1 * ease(clamp(p / 0.85, 0, 1));
-      const drift = -(p * 7);
-      photo!.style.transform = "scale(" + scale.toFixed(4) + ")";
-      wrap!.style.transform = "translateY(" + drift.toFixed(2) + "%)";
-      veil!.style.opacity = (bandOpacity(p, 0.25, 0.45, 0.75, 0.95) * 0.9).toFixed(3);
-      frame!.style.clipPath =
-        "inset(0 0 " + ((1 - clamp(p / 0.28, 0, 1)) * 100).toFixed(1) + "% 0)";
+      if (play) {
+        now = video!.currentTime;
+        if (play.href && now >= play.navAt) {
+          const href = play.href;
+          play.href = "";
+          location.assign(href);
+        }
+        if (now >= play.end || video!.ended) stopPlay();
+      } else {
+        const k = 1 - Math.pow(1 - 0.12, dt / 16.67);
+        shown += (target - shown) * k;
+        if (Math.abs(target - shown) < 0.002) shown = target;
+        now = shown;
+        if (
+          video!.readyState >= 2 &&
+          !video!.seeking &&
+          Math.abs(video!.currentTime - shown) > 0.03
+        )
+          video!.currentTime = shown;
+      }
 
-      setBand(b1!, bandOpacity(p, 0.02, 0.1, 0.24, 0.32));
-      setBand(b2!, bandOpacity(p, 0.36, 0.44, 0.56, 0.64));
-      setBand(b3!, bandOpacity(p, 0.68, 0.76, 0.86, 0.94));
-      hint!.style.opacity = (1 - clamp(p / 0.08, 0, 1)).toFixed(2);
-
-      if (Math.abs(target - shown) > 0.0005) raf = requestAnimationFrame(frameLoop);
-      else lastT = 0;
+      LINKS.forEach((l, i) => {
+        const g = envelope(now, l.glow);
+        if (lastGlow[i] !== undefined && Math.abs(lastGlow[i] - g) < 0.004) return;
+        lastGlow[i] = g;
+        cardRefs.current[i]?.style.setProperty("--hl", g.toFixed(3));
+      });
     }
 
-    function kick() {
+    function onScroll() {
       measure();
-      if (!raf && !reduce.matches) raf = requestAnimationFrame(frameLoop);
+      // Scrolling always takes the avatar back, unless a tap is about to navigate.
+      if (play && !play.href) stopPlay();
     }
 
-    const onChange = () => location.reload();
-
-    if (!reduce.matches) {
-      addEventListener("scroll", kick, { passive: true });
-      addEventListener("resize", kick);
-      kick();
+    function onLoaded() {
+      // iOS only paints seeked frames after the video has played once.
+      video!
+        .play()
+        .then(() => {
+          video!.pause();
+          video!.currentTime = shown;
+        })
+        .catch(() => {});
     }
-    reduce.addEventListener("change", onChange);
 
-    const els = Array.from(
-      revealRef.current?.querySelectorAll<HTMLElement>(".card, .insta") ?? [],
-    );
-    const timers: ReturnType<typeof setTimeout>[] = [];
-    const io = new IntersectionObserver(
-      (es) => {
-        es.forEach((e) => {
-          if (e.isIntersecting) {
-            const el = e.target as HTMLElement;
-            const d = Number(el.dataset["delay"] || 0);
-            timers.push(setTimeout(() => el.classList.add("in"), d));
-            io.unobserve(el);
-          }
-        });
-      },
-      { threshold: 0.25 },
-    );
-    els.forEach((el, i) => {
-      el.dataset["delay"] = String(i * 140);
-      io.observe(el);
-    });
+    function start() {
+      cancelAnimationFrame(raf);
+      load();
+      if (reduce.matches) return;
+      measure();
+      shown = target;
+      raf = requestAnimationFrame(tick);
+    }
+
+    const onMotion = () => location.reload();
+    video.addEventListener("loadeddata", onLoaded);
+    addEventListener("scroll", onScroll, { passive: true });
+    addEventListener("resize", measure);
+    desktop.addEventListener("change", start);
+    reduce.addEventListener("change", onMotion);
+    start();
 
     return () => {
-      removeEventListener("scroll", kick);
-      removeEventListener("resize", kick);
-      reduce.removeEventListener("change", onChange);
-      if (raf) cancelAnimationFrame(raf);
-      timers.forEach(clearTimeout);
-      io.disconnect();
+      cancelAnimationFrame(raf);
+      loadId++;
+      video.removeEventListener("loadeddata", onLoaded);
+      removeEventListener("scroll", onScroll);
+      removeEventListener("resize", measure);
+      desktop.removeEventListener("change", start);
+      reduce.removeEventListener("change", onMotion);
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
   }, []);
 
+  function onCardClick(e: React.MouseEvent<HTMLAnchorElement>, l: (typeof LINKS)[number]) {
+    if (!l.href) {
+      e.preventDefault();
+      playRef.current(l.seg);
+      return;
+    }
+    // On touch there is no hover: play the gesture first, open the link once
+    // the avatar has selected the card.
+    if (pointerType.current === "touch") {
+      e.preventDefault();
+      playRef.current(l.seg, l.href, l.glow[2]);
+    }
+  }
+
   return (
     <div className="jc">
-      <section className="hero" ref={heroRef}>
+      <section className="scrub" ref={trackRef}>
         <div className="stage">
-          <div className="photo-wrap" ref={wrapRef}>
-            <div className="photo" ref={photoRef} />
-          </div>
-          <div className="grade" />
-          <div className="gold-veil" ref={veilRef} />
-          <div className="frame" ref={frameRef} />
+          <div className="film">
+            <video
+              ref={videoRef}
+              className="avatar"
+              muted
+              playsInline
+              preload="auto"
+              disablePictureInPicture
+              aria-hidden="true"
+              tabIndex={-1}
+            />
+            <div className="panel" />
 
-          <div className="band band-1" ref={b1Ref}>
-            <span className="kicker">@joao_cronemberger</span>
-            <h1>
-              João <em>Cronemberger</em>
-              <span className="sr-only"> — Engenheiro e Criador</span>
-            </h1>
+            <div className="ui">
+              <header className="head">
+                <span className="kicker">@joao_cronemberger</span>
+                <h1>
+                  João <em>Cronemberger</em>
+                  <span className="sr-only"> — Engenheiro e Criador</span>
+                </h1>
+                <p className="sub">Três lugares, tudo que eu faço.</p>
+              </header>
+
+              <nav className="cards" aria-label="Meus links">
+                {LINKS.map((l, i) => (
+                  <a
+                    key={l.num}
+                    ref={(el) => {
+                      cardRefs.current[i] = el;
+                    }}
+                    className={"card card-" + (i + 1) + (l.href ? "" : " soon")}
+                    href={l.href || undefined}
+                    target={l.href ? "_blank" : undefined}
+                    rel={l.href ? "noopener" : undefined}
+                    tabIndex={l.href ? undefined : 0}
+                    aria-disabled={l.href ? undefined : true}
+                    style={{ animationDelay: 180 + i * 120 + "ms" }}
+                    onPointerDown={(e) => (pointerType.current = e.pointerType)}
+                    onPointerEnter={(e) => {
+                      if (e.pointerType === "mouse") playRef.current(l.seg);
+                    }}
+                    onFocus={(e) => {
+                      if (e.currentTarget.matches(":focus-visible")) playRef.current(l.seg);
+                    }}
+                    onClick={(e) => onCardClick(e, l)}
+                  >
+                    <span className="num">{l.num}</span>
+                    <span className="txt">
+                      <strong>{l.title}</strong>
+                      <span>{l.desc}</span>
+                    </span>
+                    {l.href ? (
+                      <span className="arrow">
+                        <svg
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          strokeWidth="1.6"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <line x1="7" y1="17" x2="17" y2="7" />
+                          <polyline points="7 7 17 7 17 17" />
+                        </svg>
+                      </span>
+                    ) : (
+                      <span className="tag">Em breve</span>
+                    )}
+                  </a>
+                ))}
+              </nav>
+
+              <div className="insta">
+                <a
+                  href="https://instagram.com/joao_cronemberger"
+                  target="_blank"
+                  rel="noopener"
+                  onPointerEnter={(e) => {
+                    if (e.pointerType === "mouse") playRef.current(INTRO.seg);
+                  }}
+                >
+                  <svg viewBox="0 0 24 24" fill="none" strokeWidth="1.6" aria-hidden="true">
+                    <rect x="2.5" y="2.5" width="19" height="19" rx="5.5" />
+                    <circle cx="12" cy="12" r="4.4" />
+                    <circle cx="17.6" cy="6.4" r="1.1" fill="currentColor" stroke="none" />
+                  </svg>
+                  Me siga no Instagram
+                </a>
+              </div>
+
+              <footer>
+                <div className="mark">João Cronemberger</div>
+                <p>© 2026 · Feito com café e IA</p>
+              </footer>
+            </div>
           </div>
 
-          <div className="band band-2" ref={b2Ref}>
-            <p>Engenheiro por formação. Criador por escolha.</p>
-          </div>
-
-          <div className="band band-3" ref={b3Ref}>
-            <p>O que eu construo está logo abaixo</p>
-          </div>
-
-          <div className="hint" ref={hintRef}>
-            <span>Deslize</span>
+          <div className="hint" ref={hintRef} aria-hidden="true">
+            <span>Role</span>
             <div className="line" />
           </div>
         </div>
       </section>
-
-      <main className="links" ref={revealRef}>
-        <h2>Meus links</h2>
-        <p className="sub">Dois lugares, tudo que eu faço.</p>
-
-        <a
-          className="card"
-          href="https://diariodeoracaomana.lovable.app"
-          target="_blank"
-          rel="noopener"
-        >
-          <span className="num">01</span>
-          <span className="txt">
-            <strong>Diário Maná</strong>
-            <span>Diário digital de oração. Sua rotina com Deus, organizada em um só lugar.</span>
-          </span>
-          <span className="arrow">
-            <svg viewBox="0 0 24 24" fill="none" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <line x1="7" y1="17" x2="17" y2="7" />
-              <polyline points="7 7 17 7 17 17" />
-            </svg>
-          </span>
-        </a>
-
-        <a
-          className="card"
-          href="https://collshp.com/joao2026?view=storefront"
-          target="_blank"
-          rel="noopener"
-        >
-          <span className="num">02</span>
-          <span className="txt">
-            <strong>Achados do João</strong>
-            <span>Minha vitrine. Os produtos que eu uso, testo e recomendo.</span>
-          </span>
-          <span className="arrow">
-            <svg viewBox="0 0 24 24" fill="none" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <line x1="7" y1="17" x2="17" y2="7" />
-              <polyline points="7 7 17 7 17 17" />
-            </svg>
-          </span>
-        </a>
-
-        <div className="insta">
-          <a href="https://instagram.com/joao_cronemberger" target="_blank" rel="noopener">
-            <svg viewBox="0 0 24 24" fill="none" strokeWidth="1.6" aria-hidden="true">
-              <rect x="2.5" y="2.5" width="19" height="19" rx="5.5" />
-              <circle cx="12" cy="12" r="4.4" />
-              <circle cx="17.6" cy="6.4" r="1.1" fill="currentColor" stroke="none" />
-            </svg>
-            Me siga no Instagram
-          </a>
-        </div>
-      </main>
-
-      <footer>
-        <div className="mark">João Cronemberger</div>
-        <p>© 2026 · Feito com café e IA</p>
-      </footer>
     </div>
   );
 }
