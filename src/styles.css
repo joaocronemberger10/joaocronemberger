@@ -240,6 +240,33 @@ html:has(.jc),body:has(.jc){background:#0e0d0b}
 .jc .hint .line{width:2px;height:40px;border-radius:2px;background:linear-gradient(var(--gold-hover),var(--gold) 55%,transparent);animation:jc-drip 1.7s ease-in-out infinite;filter:drop-shadow(0 0 6px rgba(201,162,75,.55))}
 @keyframes jc-drip{0%{transform:scaleY(0);transform-origin:top}45%{transform:scaleY(1);transform-origin:top}55%{transform:scaleY(1);transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
 
+/* Magazine-cover layout pieces, mobile only. */
+.jc .cover,.jc .headl,.jc .handle,.jc .label{display:none}
+@media not all and (min-aspect-ratio:1/1) and (min-width:740px) and (min-height:560px){
+  /* The regular header stays for screen readers and SEO; the cover replaces it visually. */
+  .jc .head{width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .jc .cover{--lit:0;display:block;position:absolute;left:0;right:0;top:6.6%;text-align:center;line-height:.86;pointer-events:none}
+  .jc .cover .first{display:block;font-family:var(--display);font-style:italic;font-weight:300;font-size:9cqw;color:var(--text-primary);letter-spacing:.02em;margin-bottom:-1cqw;opacity:calc(.6 + var(--lit)*.4)}
+  .jc .cover .last{display:block;position:relative;font-family:var(--display);font-weight:600;font-size:11cqw;letter-spacing:-.02em;text-transform:uppercase;color:rgba(201,162,75,.4);
+    filter:drop-shadow(0 6px 18px rgba(0,0,0,.6))}
+  /* Lit state: polished gold that fades in with the finger snap (--lit is set from the scroll position). */
+  .jc .cover .last::after{content:attr(data-text);position:absolute;inset:0;opacity:var(--lit);
+    background:linear-gradient(180deg,#f6dc9a 0%,#c9a24b 55%,#8a6a2a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+    text-shadow:0 0 calc(var(--lit)*22px) rgba(227,189,106,calc(var(--lit)*.35))}
+  .jc .headl{display:block;position:absolute;left:10%;top:5%;width:53.89%;height:15%;pointer-events:none}
+  .jc .handle{display:block;position:absolute;left:3.2%;top:50%;transform:translateY(-50%) rotate(180deg);writing-mode:vertical-rl;font-family:var(--mono);font-size:max(8.5px,2.3cqw);letter-spacing:.38em;text-transform:uppercase;color:var(--gold);opacity:.9}
+  .jc .label{display:block;position:absolute;left:52%;width:46%;top:25.6%;white-space:nowrap;text-align:center;font-family:var(--display);font-style:italic;font-weight:300;font-size:max(11px,3.1cqw);color:var(--text-secondary)}
+  .jc .label::after{content:"";display:block;width:1px;height:2.4cqw;margin:1.2cqw auto 0;background:linear-gradient(var(--gold),transparent)}
+  .jc .insta{top:60.6%;left:58.3%;width:37.8%}
+  .jc .insta a{gap:2cqw;font-size:max(8px,2cqw);letter-spacing:.12em;color:var(--text-primary);border:1.5px solid #dc2743;border-radius:999px;padding:2.2cqw 3.6cqw;background:rgba(14,13,11,.6);transition:box-shadow .35s,color .35s}
+  .jc .insta a:hover{color:var(--text-primary);border-color:#dc2743;box-shadow:0 0 18px -4px rgba(220,39,67,.6)}
+  /* On short screens the film overflows the viewport; keep the line inside what is visible. */
+  .jc footer{top:auto;bottom:max(2.2%,calc((var(--fw)*16/9 - 100vh)/2 + 12px));bottom:max(2.2%,calc((var(--fw)*16/9 - 100svh)/2 + 12px));left:0;width:100%}
+  .jc footer .mark{display:none}
+  .jc footer p{font-size:max(8px,2.1cqw);letter-spacing:.24em;color:#ddd1b6;opacity:.9}
+  .jc .hint{top:auto;bottom:16px;right:16px}
+}
+
 /* ---- Desktop / landscape: the whole 16:9 scene, real UI laid over the video's cards ---- */
 @media (min-aspect-ratio:1/1) and (min-width:740px) and (min-height:560px){
   html:has(.jc),body:has(.jc){background:#050602}
@@ -282,6 +309,7 @@ html:has(.jc),body:has(.jc){background:#0e0d0b}
 }
 
 @media(prefers-reduced-motion:reduce){
+  .jc .cover{--lit:1!important}
   .jc .scrub{height:100vh;height:100svh}
   .jc .hint{display:none}
   .jc .card,.jc .insta{animation:none}

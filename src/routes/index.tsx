@@ -89,6 +89,11 @@ const FRAMES = {
   // canvas above the cards so the hand rests on / taps the cards instead of
   // passing behind them. Covers x 50–80%, y 27–62% of the frame (see .hand).
   hand: (i: number) => `/media/frames/mobile-hand/${String(i + 1).padStart(3, "0")}.webp`,
+  // Same idea for his head (x 10–64%, y 5–20%, see .headl): drawn above the big
+  // name so his hair passes in front of the letters, like a magazine cover.
+  head: (i: number) => `/media/frames/mobile-head/${String(i + 1).padStart(3, "0")}.webp`,
+  // The name lights up with the finger snap at the start of the footage.
+  reveal: [0.9, 1.9] as const,
 };
 
 const LINKS = [
@@ -132,6 +137,8 @@ function Index() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const frontRef = useRef<HTMLCanvasElement | null>(null);
+  const headRef = useRef<HTMLCanvasElement | null>(null);
+  const coverRef = useRef<HTMLDivElement | null>(null);
   const hintRef = useRef<HTMLDivElement | null>(null);
   const cardRefs = useRef<(HTMLElement | null)[]>([]);
   const playRef = useRef<(link: number, navHref?: string) => void>(() => {});
@@ -143,10 +150,26 @@ function Index() {
     const video = videoRef.current;
     const hint = hintRef.current;
     const canvas = canvasRef.current;
-    const front = frontRef.current;
+    const cover = coverRef.current;
     const ctx = canvas?.getContext("2d");
-    const fctx = front?.getContext("2d");
-    if (!track || !video || !hint || !canvas || !front || !ctx || !fctx) return;
+    if (!track || !video || !hint || !canvas || !cover || !ctx) return;
+
+    // Cutout layers drawn above the page UI, frame-locked to the sequence.
+    type Layer = {
+      el: HTMLCanvasElement;
+      ctx: CanvasRenderingContext2D;
+      url: (i: number) => string;
+      imgs: HTMLImageElement[];
+      drawn: number;
+    };
+    const layers: Layer[] = [];
+    for (const [el, url] of [
+      [frontRef.current, FRAMES.hand],
+      [headRef.current, FRAMES.head],
+    ] as const) {
+      const c = el?.getContext("2d");
+      if (el && c) layers.push({ el, ctx: c, url, imgs: [], drawn: -1 });
+    }
 
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
     const desktop = matchMedia(DESKTOP_MQ);
@@ -154,15 +177,22 @@ function Index() {
     let loadId = 0;
     let cues = MEDIA.mobile.cues;
     let frames: HTMLImageElement[] = [];
-    let hands: HTMLImageElement[] = [];
     let drawn = -1;
-    let handDrawn = -1;
+    let lit = -1;
+
+    function unload() {
+      frames.forEach((im) => (im.onload = null));
+      layers.forEach((l) => l.imgs.forEach((im) => (im.onload = null)));
+    }
 
     function loadFrames() {
-      [...frames, ...hands].forEach((im) => (im.onload = null));
-      drawn = handDrawn = -1;
+      unload();
+      drawn = -1;
       frames = Array.from({ length: FRAMES.count }, () => new Image());
-      hands = Array.from({ length: FRAMES.count }, () => new Image());
+      layers.forEach((l) => {
+        l.drawn = -1;
+        l.imgs = Array.from({ length: FRAMES.count }, () => new Image());
+      });
       const rest = Array.from({ length: FRAMES.count - 1 }, (_, i) => i + 1);
       // Coarse-to-fine so scrubbing works early: first frame, every 8th, evens, odds.
       const order = reduce.matches
@@ -181,10 +211,12 @@ function Index() {
             drawFrame(shown, true);
         };
         im.src = FRAMES.url(i);
-        const hd = hands[i]!;
-        hd.decoding = "async";
-        hd.onload = () => i === drawn && drawFrame(shown, true);
-        hd.src = FRAMES.hand(i);
+        layers.forEach((l) => {
+          const cut = l.imgs[i]!;
+          cut.decoding = "async";
+          cut.onload = () => i === drawn && drawFrame(shown, true);
+          cut.src = l.url(i);
+        });
       });
     }
 
@@ -215,14 +247,20 @@ function Index() {
       ctx!.drawImage(im, 0, 0, canvas!.width, canvas!.height);
 
       // Only the cutout made for this exact frame lines up with it.
-      const hd = hands[i];
-      if (fit(front!, Math.min(devicePixelRatio || 1, 2))) handDrawn = -1;
-      if (handDrawn === i && ready(hd)) return;
-      fctx!.clearRect(0, 0, front!.width, front!.height);
-      if (ready(hd)) {
-        fctx!.drawImage(hd!, 0, 0, front!.width, front!.height);
-        handDrawn = i;
-      } else handDrawn = -1;
+      for (const l of layers) {
+        const cut = l.imgs[i];
+        if (fit(l.el, Math.min(devicePixelRatio || 1, 2))) l.drawn = -1;
+        if (l.drawn === i && ready(cut)) continue;
+        l.ctx.clearRect(0, 0, l.el.width, l.el.height);
+        if (ready(cut)) {
+          l.ctx.drawImage(cut!, 0, 0, l.el.width, l.el.height);
+          l.drawn = i;
+        } else l.drawn = -1;
+      }
+
+      const [r0, r1] = FRAMES.reveal;
+      const glow = Number(ease(clamp((t - r0) / (r1 - r0), 0, 1)).toFixed(3));
+      if (glow !== lit) cover!.style.setProperty("--lit", String((lit = glow)));
     }
 
     function load() {
@@ -413,7 +451,7 @@ function Index() {
       video.removeEventListener("loadeddata", onLoaded);
       removeEventListener("scroll", onScroll);
       removeEventListener("resize", onResize);
-      [...frames, ...hands].forEach((im) => (im.onload = null));
+      unload();
       desktop.removeEventListener("change", start);
       reduce.removeEventListener("change", onMotion);
       if (objectUrl) URL.revokeObjectURL(objectUrl);
@@ -446,6 +484,14 @@ function Index() {
               tabIndex={-1}
             />
             <canvas ref={canvasRef} className="seq" aria-hidden="true" />
+            {/* Mobile magazine-cover name; his head is redrawn in front of it. */}
+            <div className="cover" ref={coverRef} aria-hidden="true">
+              <span className="first">João</span>
+              <span className="last" data-text="Cronemberger">
+                Cronemberger
+              </span>
+            </div>
+            <canvas ref={headRef} className="headl" aria-hidden="true" />
             <div className="panel" />
 
             <div className="ui">
@@ -508,6 +554,13 @@ function Index() {
               </nav>
 
               <canvas ref={frontRef} className="hand" aria-hidden="true" />
+
+              <div className="handle" aria-hidden="true">
+                @joao_cronemberger
+              </div>
+              <div className="label" aria-hidden="true">
+                Três lugares, tudo que eu faço.
+              </div>
 
               <div className="insta">
                 <a href="https://instagram.com/joao_cronemberger" target="_blank" rel="noopener">
