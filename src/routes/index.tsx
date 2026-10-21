@@ -55,38 +55,53 @@ export const Route = createFileRoute("/")({
 // Must match the desktop @media query in styles.css.
 const DESKTOP_MQ = "(min-aspect-ratio: 1/1) and (min-width: 740px) and (min-height: 560px)";
 
+type Cue = { seg: readonly [number, number]; glow: readonly [number, number, number, number] };
+
+// Video timelines (seconds), one cue per link, measured from each video.
+// `seg` is the gesture played when the link is hovered/tapped; `glow` is when
+// its card lights up in the footage [fade-in start, full, hold end, fade-out end].
 const MEDIA = {
-  desktop: { src: "/media/joao-links-desktop", poster: "/media/joao-links-desktop.jpg" },
-  mobile: { src: "/media/joao-links-mobile", poster: "/media/joao-links-mobile.jpg" },
+  desktop: {
+    src: "/media/joao-links-desktop",
+    poster: "/media/joao-links-desktop.jpg",
+    cues: [
+      { seg: [3.0, 5.0], glow: [3.6, 3.85, 4.05, 4.7] },
+      { seg: [5.2, 7.6], glow: [5.85, 6.2, 6.45, 6.95] },
+      { seg: [7.8, 10], glow: [8.6, 8.85, 9.05, 9.6] },
+    ] as Cue[],
+  },
+  mobile: {
+    src: "/media/joao-links-mobile",
+    poster: "/media/joao-links-mobile.jpg",
+    cues: [
+      { seg: [2.6, 5.0], glow: [3.3, 3.48, 3.7, 4.3] },
+      { seg: [5.0, 7.1], glow: [5.6, 5.78, 5.98, 6.5] },
+      { seg: [7.1, 10], glow: [7.7, 7.88, 8.08, 8.6] },
+    ] as Cue[],
+  },
 };
 
-// Video timeline (seconds). `seg` is the gesture played when a link is
-// hovered/tapped; `glow` is when the card lights up in the video
-// [fade-in start, full, hold end, fade-out end], measured from the footage.
 const LINKS = [
   {
     num: "01",
     title: "Diário Maná",
     desc: "Diário digital de oração. Sua rotina com Deus, organizada em um só lugar.",
+    short: "Diário digital de oração",
     href: "https://diariodeoracaomana.lovable.app",
-    seg: [3.0, 5.0],
-    glow: [3.6, 3.85, 4.05, 4.7],
   },
   {
     num: "02",
     title: "Achados do João",
     desc: "Minha vitrine. Os produtos que eu uso, testo e recomendo.",
+    short: "Produtos que eu uso e recomendo",
     href: "https://collshp.com/joao2026?view=storefront",
-    seg: [5.2, 7.6],
-    glow: [5.85, 6.2, 6.45, 6.95],
   },
   {
     num: "03",
     title: "StudioUIX",
     desc: "Design, tecnologia e ideias para um mundo mais intencional.",
+    short: "Design, tecnologia e ideias",
     href: "https://studiouix.com",
-    seg: [7.8, 10],
-    glow: [8.6, 8.85, 9.05, 9.6],
   },
 ] as const;
 
@@ -107,9 +122,7 @@ function Index() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const hintRef = useRef<HTMLDivElement | null>(null);
   const cardRefs = useRef<(HTMLElement | null)[]>([]);
-  const playRef = useRef<
-    (seg: readonly [number, number], navHref?: string, navAt?: number) => void
-  >(() => {});
+  const playRef = useRef<(link: number, navHref?: string) => void>(() => {});
   const pointerType = useRef("mouse");
   const hoverTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -123,9 +136,11 @@ function Index() {
     const desktop = matchMedia(DESKTOP_MQ);
     let objectUrl: string | null = null;
     let loadId = 0;
+    let cues = MEDIA.mobile.cues;
 
     function load() {
       const m = desktop.matches ? MEDIA.desktop : MEDIA.mobile;
+      cues = m.cues;
       const id = ++loadId;
       const webm = video!.canPlayType('video/webm; codecs="vp9"') !== "";
       const src = m.src + (webm ? ".webm" : ".mp4");
@@ -187,14 +202,17 @@ function Index() {
       shown = target = video!.currentTime;
     }
 
-    playRef.current = (seg, navHref = "", navAt = 0) => {
+    playRef.current = (link, navHref = "") => {
+      const cue = cues[link];
+      if (!cue) return;
+      const { seg } = cue;
       if (reduce.matches || video!.readyState < 2) {
         if (navHref) location.assign(navHref);
         return;
       }
       // Already performing this gesture (e.g. the pointer re-entered the card).
       if (play && play.end === seg[1] && !navHref) return;
-      play = { end: seg[1], navAt, href: navHref };
+      play = { end: seg[1], navAt: cue.glow[2], href: navHref };
       video!.currentTime = seg[0];
       video!.play().catch(() => {
         play = null;
@@ -229,8 +247,8 @@ function Index() {
           video!.currentTime = shown;
       }
 
-      LINKS.forEach((l, i) => {
-        const g = envelope(now, l.glow);
+      cues.forEach((c, i) => {
+        const g = envelope(now, c.glow);
         if (lastGlow[i] !== undefined && Math.abs(lastGlow[i] - g) < 0.004) return;
         lastGlow[i] = g;
         cardRefs.current[i]?.style.setProperty("--hl", g.toFixed(3));
@@ -277,12 +295,13 @@ function Index() {
     };
   }, []);
 
-  function onCardClick(e: React.MouseEvent<HTMLAnchorElement>, l: (typeof LINKS)[number]) {
+  function onCardClick(e: React.MouseEvent<HTMLAnchorElement>, i: number) {
+    const l = LINKS[i]!;
     // On touch there is no hover: play the gesture first, open the link once
     // the avatar has selected the card.
     if (pointerType.current === "touch") {
       e.preventDefault();
-      playRef.current(l.seg, l.href, l.glow[2]);
+      playRef.current(i, l.href);
     }
   }
 
@@ -331,18 +350,19 @@ function Index() {
                       // Small hover intent so sweeping across the cards doesn't
                       // fire every gesture on the way.
                       clearTimeout(hoverTimer.current);
-                      hoverTimer.current = setTimeout(() => playRef.current(l.seg), 140);
+                      hoverTimer.current = setTimeout(() => playRef.current(i), 140);
                     }}
                     onPointerLeave={() => clearTimeout(hoverTimer.current)}
                     onFocus={(e) => {
-                      if (e.currentTarget.matches(":focus-visible")) playRef.current(l.seg);
+                      if (e.currentTarget.matches(":focus-visible")) playRef.current(i);
                     }}
-                    onClick={(e) => onCardClick(e, l)}
+                    onClick={(e) => onCardClick(e, i)}
                   >
                     <span className="num">{l.num}</span>
                     <span className="txt">
                       <strong>{l.title}</strong>
-                      <span>{l.desc}</span>
+                      <span className="desc">{l.desc}</span>
+                      <span className="short">{l.short}</span>
                     </span>
                     <span className="arrow">
                       <svg

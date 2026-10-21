@@ -172,105 +172,106 @@ html:has(.jc),body:has(.jc){background:#050602;color:#f4efe4}
 .jc .scrub{height:320vh;height:320svh;position:relative}
 .jc .stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
 
-/* ---- Mobile / portrait (default): avatar on top, links stacked below him ---- */
-.jc .film{position:absolute;inset:0;display:flex;flex-direction:column}
-.jc .avatar{display:block;flex:1 1 0;min-height:0;width:100%;object-fit:cover;object-position:50% 0;background:var(--canvas);pointer-events:none;
-  -webkit-mask-image:linear-gradient(to bottom,#000 72%,transparent);mask-image:linear-gradient(to bottom,#000 72%,transparent)}
+/* ---- Mobile / portrait (default): the whole 9:16 scene, real UI laid over the video's cards ---- */
+html:has(.jc),body:has(.jc){background:#0e0d0b}
+.jc{--canvas:#0e0d0b}
+/* Fills the width; on short screens the empty sky/floor of the footage may crop a little. */
+.jc .film{--fw:min(100vw,63vh);--fw:min(100vw,63svh);position:absolute;width:var(--fw);aspect-ratio:9/16;left:50%;top:50%;transform:translate(-50%,-50%);container-type:inline-size}
+.jc .film::after{content:"";position:absolute;inset:-1px;pointer-events:none;
+  background:linear-gradient(to bottom,var(--canvas),transparent 3%,transparent 97%,var(--canvas)),linear-gradient(to right,var(--canvas),transparent 3%,transparent 97%,var(--canvas))}
+.jc .avatar{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;background:var(--canvas);pointer-events:none}
 .jc .panel{display:none}
-.jc .ui{position:relative;z-index:1;width:100%;max-width:520px;margin:-44px auto 0;padding:0 16px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+.jc .ui{position:absolute;inset:0}
 
-.jc .head{text-align:center;margin-bottom:14px}
-.jc .kicker{font-family:var(--mono);font-size:10px;letter-spacing:.32em;text-transform:uppercase;color:var(--gold);display:block;margin-bottom:6px}
-.jc .head h1{font-family:var(--display);font-weight:300;font-size:clamp(26px,7.4vw,34px);line-height:1.05;letter-spacing:.01em;text-shadow:0 2px 14px rgba(5,6,2,.9)}
+.jc .head,.jc .insta,.jc footer{position:absolute;left:48%;width:50%;text-align:center}
+.jc .head{top:14.5%}
+.jc .kicker{font-family:var(--mono);font-size:max(8px,2.3cqw);letter-spacing:.24em;text-transform:uppercase;color:var(--gold);display:block;margin-bottom:1.2cqw}
+.jc .head h1{font-family:var(--display);font-weight:300;font-size:max(19px,5.9cqw);line-height:1.05;letter-spacing:.01em;text-shadow:0 2px 14px rgba(5,6,2,.9)}
 .jc .head h1 em{font-style:italic;color:var(--gold);font-weight:400}
-.jc .head .sub{font-family:var(--display);font-style:italic;font-weight:300;color:var(--text-secondary);font-size:15px;margin-top:4px}
+.jc .head .sub{font-family:var(--display);font-style:italic;font-weight:300;color:var(--text-secondary);font-size:max(11px,3.2cqw);margin-top:1cqw}
 
-.jc .cards{display:flex;flex-direction:column;gap:10px}
-.jc .card{--hl:0;display:flex;align-items:center;gap:14px;padding:14px 16px;position:relative;overflow:hidden;cursor:pointer;
-  background:linear-gradient(160deg,rgba(26,21,13,.92),rgba(18,14,8,.92));
+.jc .card{--hl:0;position:absolute;left:58.3%;width:37.8%;height:8.25%;display:flex;align-items:center;justify-content:center;padding:0 2cqw 0 3.4cqw;overflow:hidden;cursor:pointer;
+  background:linear-gradient(160deg,var(--panel-2),var(--panel));
   border:1px solid color-mix(in srgb,var(--gold-hover) calc(var(--hl)*100%),rgba(201,162,75,.62));
+  border-radius:max(4px,1.2cqw);
   box-shadow:0 0 calc(10px + var(--hl)*34px) calc(-6px + var(--hl)*4px) rgba(227,189,106,calc(.25 + var(--hl)*.5));
   transform:scale(calc(1 - var(--hl)*.012));
-  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
   animation:jc-rise .8s cubic-bezier(.2,.8,.2,1) both;
-  -webkit-tap-highlight-color:transparent;outline:none}
+  -webkit-tap-highlight-color:transparent;outline:none;
+  /* Left edge fades out so his hand, resting on the card in the footage, stays visible. */
+  -webkit-mask-image:linear-gradient(to right,transparent 0,#000 6%);mask-image:linear-gradient(to right,transparent 0,#000 6%)}
+.jc .card-1{top:31.1%}
+.jc .card-2{top:40.75%}
+.jc .card-3{top:50.15%}
 .jc .card:focus-visible{outline:2px solid var(--gold-hover);outline-offset:3px}
 /* Ember border sweep (kept from the previous design). */
-.jc .card::before{content:"";position:absolute;inset:0;padding:1.5px;background:conic-gradient(from var(--jc-ember),transparent 0deg,transparent 270deg,var(--gold-muted) 314deg,var(--gold-hover) 336deg,var(--gold) 348deg,var(--gold-hover) 359deg,transparent 360deg);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:jc-ember-spin 3.6s linear infinite;pointer-events:none}
+.jc .card::before{content:"";position:absolute;inset:0;padding:1.5px;border-radius:inherit;background:conic-gradient(from var(--jc-ember),transparent 0deg,transparent 270deg,var(--gold-muted) 314deg,var(--gold-hover) 336deg,var(--gold) 348deg,var(--gold-hover) 359deg,transparent 360deg);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:jc-ember-spin 3.6s linear infinite;pointer-events:none}
 /* Gold "selected" fill + glint, driven by --hl in sync with the video. */
 .jc .card::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:var(--hl);
   background:
     radial-gradient(circle at 5% 30%,rgba(255,236,180,.85) 0,rgba(255,226,150,.35) 3%,transparent 9%),
     linear-gradient(115deg,transparent 18%,rgba(255,240,200,.16) 30%,transparent 42%),
     linear-gradient(160deg,rgba(201,162,75,.5),rgba(150,118,52,.38))}
-.jc .card .num{font-family:var(--mono);font-size:11px;color:var(--gold);letter-spacing:.2em;min-width:24px;position:relative;z-index:1}
-.jc .card .txt{flex:1;min-width:0;position:relative;z-index:1}
-.jc .card .txt strong{display:block;font-family:var(--display);font-weight:400;font-size:19px;letter-spacing:.01em;margin-bottom:2px}
-.jc .card .txt span{display:block;color:var(--text-secondary);font-size:12.5px;line-height:1.4;color:color-mix(in srgb,var(--text-primary) calc(var(--hl)*70%),var(--text-secondary))}
-.jc .card .arrow{color:var(--gold);display:inline-flex;position:relative;z-index:1;transition:transform .45s cubic-bezier(.2,.8,.2,1);animation:jc-arrow-glow 2.6s ease-in-out infinite}
+.jc .card .num,.jc .card .arrow,.jc .card .txt .desc{display:none}
+.jc .card .txt{flex:1;min-width:0;position:relative;z-index:1;text-align:center}
+.jc .card .txt strong{display:block;font-family:var(--display);font-weight:400;font-size:max(12.5px,3.9cqw);line-height:1.15;letter-spacing:.01em;white-space:nowrap;color:#f1dfb4;margin-bottom:.5cqw}
+.jc .card .txt span{display:block;font-size:max(10px,2.7cqw);line-height:1.3;color:color-mix(in srgb,var(--text-primary) calc(var(--hl)*70%),var(--text-secondary))}
+.jc .card .arrow{color:var(--gold);position:relative;z-index:1;transition:transform .45s cubic-bezier(.2,.8,.2,1);animation:jc-arrow-glow 2.6s ease-in-out infinite}
 .jc .card .arrow svg{width:18px;height:18px;stroke:currentColor}
 .jc .card:hover .arrow{transform:translate(3px,-3px)}
 @keyframes jc-arrow-glow{0%,100%{color:var(--gold)}50%{color:var(--text-primary)}}
 @keyframes jc-ember-spin{to{--jc-ember:360deg}}
 @keyframes jc-rise{from{opacity:0;translate:0 18px}}
 
-.jc .insta{display:flex;justify-content:center;margin-top:16px;animation:jc-rise .8s .6s cubic-bezier(.2,.8,.2,1) both}
-.jc .insta a{display:inline-flex;align-items:center;gap:10px;font-family:var(--mono);font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--text-secondary);border-bottom:1px solid var(--gold-muted);padding-bottom:6px;transition:color .35s,border-color .35s}
+.jc .insta{top:61%;display:flex;justify-content:center;animation:jc-rise .8s .6s cubic-bezier(.2,.8,.2,1) both}
+.jc .insta a{display:inline-flex;align-items:center;gap:1.8cqw;font-family:var(--mono);font-size:max(8.5px,2.35cqw);letter-spacing:.18em;text-transform:uppercase;color:var(--text-secondary);border-bottom:1px solid var(--gold-muted);padding-bottom:1.4cqw;white-space:nowrap;transition:color .35s,border-color .35s}
 .jc .insta a:hover{color:var(--gold);border-color:var(--gold)}
-.jc .insta svg{width:16px;height:16px;stroke:currentColor}
+.jc .insta svg{width:max(13px,3.6cqw);height:max(13px,3.6cqw);stroke:currentColor}
 
-.jc footer{text-align:center;margin-top:14px;color:var(--text-secondary)}
-.jc footer .mark{display:none}
-.jc footer p{font-family:var(--mono);font-size:9px;letter-spacing:.26em;text-transform:uppercase;opacity:.6}
+.jc footer{top:67.5%;color:var(--text-secondary)}
+.jc footer .mark{font-family:var(--display);font-style:italic;font-size:max(13px,3.6cqw);color:var(--text-primary);margin-bottom:1cqw}
+.jc footer p{white-space:nowrap;font-family:var(--mono);font-size:max(7.5px,1.9cqw);letter-spacing:.2em;text-transform:uppercase;opacity:.6}
 
 .jc .hint{position:absolute;top:18px;right:16px;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
 .jc .hint span{font-family:var(--mono);font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:var(--text-primary);writing-mode:vertical-rl;text-shadow:0 1px 8px rgba(5,6,2,.9)}
 .jc .hint .line{width:2px;height:40px;border-radius:2px;background:linear-gradient(var(--gold-hover),var(--gold) 55%,transparent);animation:jc-drip 1.7s ease-in-out infinite;filter:drop-shadow(0 0 6px rgba(201,162,75,.55))}
 @keyframes jc-drip{0%{transform:scaleY(0);transform-origin:top}45%{transform:scaleY(1);transform-origin:top}55%{transform:scaleY(1);transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
 
-@media(max-height:700px){
-  .jc .head .sub{display:none}
-  .jc .card{padding:11px 14px}
-  .jc .card .txt span{font-size:11.5px}
-  .jc .insta{margin-top:12px}
-  .jc footer{display:none}
-}
-
 /* ---- Desktop / landscape: the whole 16:9 scene, real UI laid over the video's cards ---- */
 @media (min-aspect-ratio:1/1) and (min-width:740px) and (min-height:560px){
-  .jc .film{--fw:min(177.78vh,135vw);--fw:min(177.78svh,135vw);inset:auto;width:var(--fw);aspect-ratio:16/9;left:calc(50% - var(--fw)*.52);top:50%;transform:translateY(-50%);container-type:inline-size}
-  .jc .film::after{content:"";position:absolute;inset:-1px;pointer-events:none;
-    background:linear-gradient(to bottom,var(--canvas),transparent 5%,transparent 95%,var(--canvas)),linear-gradient(to right,var(--canvas),transparent 4%,transparent 96%,var(--canvas))}
-  .jc .film{display:block}
-  .jc .avatar{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;-webkit-mask-image:none;mask-image:none}
+  html:has(.jc),body:has(.jc){background:#050602}
+  .jc{--canvas:#050602}
+  .jc .film{--fw:min(177.78vh,135vw);--fw:min(177.78svh,135vw);aspect-ratio:16/9;left:calc(50% - var(--fw)*.52);transform:translateY(-50%)}
+  .jc .film::after{background:linear-gradient(to bottom,var(--canvas),transparent 5%,transparent 95%,var(--canvas)),linear-gradient(to right,var(--canvas),transparent 4%,transparent 96%,var(--canvas))}
   /* Hides the UI baked into the footage; only the avatar side stays visible. */
-  .jc .panel{display:block;position:absolute;left:39.5%;right:0;top:0;bottom:0;height:auto;
+  .jc .panel{display:block;position:absolute;left:39.5%;right:0;top:0;bottom:0;pointer-events:none;
     background:
       radial-gradient(60% 45% at 0% 45%,rgba(40,28,16,.55),transparent 70%),
       linear-gradient(to right,rgba(10,8,4,0) 0%,rgba(10,8,4,.9) 9%,#090703 14%,#060602 45%,var(--canvas) 70%)}
-  .jc .ui{position:absolute;inset:0;padding:0;margin:0;display:block;max-width:none}
-  .jc .head,.jc .insta,.jc footer{position:absolute;left:38.6%;width:47.5%;margin:0}
+  .jc .head,.jc .insta,.jc footer{left:38.6%;width:47.5%}
   .jc .head{top:9.5%}
-  .jc .kicker{font-size:max(10px,.62cqw);margin-bottom:.7cqw}
+  .jc .kicker{font-size:max(10px,.62cqw);letter-spacing:.32em;margin-bottom:.7cqw}
   .jc .head h1{font-size:max(26px,2.6cqw)}
-  .jc .head .sub{font-size:max(14px,1.15cqw);margin-top:.3cqw;display:block}
-  .jc .cards{display:block}
-  .jc .card{position:absolute;left:38.6%;width:47.5%;height:14.1%;padding:0 2.2cqw 0 2cqw;gap:1.3cqw;
-    -webkit-backdrop-filter:none;backdrop-filter:none;background:linear-gradient(160deg,var(--panel-2),var(--panel));
-    /* Left edge fades out so his hand, resting on the card in the footage, stays visible. */
+  .jc .head .sub{font-size:max(14px,1.15cqw);margin-top:.3cqw}
+  .jc .card{left:38.6%;width:47.5%;height:14.1%;justify-content:flex-start;gap:1.3cqw;padding:0 2.2cqw 0 2cqw;border-radius:0;
     -webkit-mask-image:linear-gradient(to right,transparent 0,#000 3.4%);mask-image:linear-gradient(to right,transparent 0,#000 3.4%)}
   .jc .card-1{top:26.2%}
   .jc .card-2{top:43%}
   .jc .card-3{top:59.7%}
-  .jc .card .num{font-size:max(10px,.6cqw);min-width:3.2cqw}
-  .jc .card .txt strong{font-size:max(17px,1.85cqw);margin-bottom:.35cqw}
-  .jc .card .txt span{font-size:max(12px,.92cqw)}
+  .jc .card .num,.jc .card .arrow{display:inline-flex}
+  .jc .card .txt .desc{display:block}
+  .jc .card .txt .short{display:none}
+  .jc .card .num{font-family:var(--mono);color:var(--gold);letter-spacing:.2em;position:relative;z-index:1;font-size:max(10px,.6cqw);min-width:3.2cqw}
+  .jc .card .txt{text-align:left}
+  .jc .card .txt strong{font-size:max(17px,1.85cqw);line-height:1.2;color:var(--text-primary);margin-bottom:.35cqw}
+  .jc .card .txt span{font-size:max(12px,.92cqw);line-height:1.4}
   .jc .card .arrow svg{width:max(16px,1.2cqw);height:max(16px,1.2cqw)}
-  .jc .insta{top:77.5%;display:flex;animation-delay:.6s}
-  .jc .insta a{font-size:max(10px,.7cqw)}
-  .jc footer{top:88.5%;display:block}
-  .jc footer .mark{display:block;font-family:var(--display);font-style:italic;font-size:max(15px,1.2cqw);color:var(--text-primary);margin-bottom:.5cqw}
-  .jc footer p{font-size:max(9px,.55cqw)}
+  .jc .insta{top:77.5%}
+  .jc .insta a{font-size:max(10px,.7cqw);gap:10px;letter-spacing:.22em;padding-bottom:6px}
+  .jc .insta svg{width:16px;height:16px}
+  .jc footer{top:88.5%}
+  .jc footer .mark{font-size:max(15px,1.2cqw);margin-bottom:.5cqw}
+  .jc footer p{font-size:max(9px,.55cqw);letter-spacing:.26em}
   .jc .hint{top:auto;bottom:5vh;right:3vw}
 }
 
