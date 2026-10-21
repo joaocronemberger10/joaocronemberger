@@ -42,6 +42,7 @@ export const Route = createFileRoute("/")({
               "https://instagram.com/joao_cronemberger",
               "https://diariodeoracaomana.lovable.app",
               "https://collshp.com/joao2026?view=storefront",
+              "https://studiouix.com",
             ],
           },
         }),
@@ -62,7 +63,6 @@ const MEDIA = {
 // Video timeline (seconds). `seg` is the gesture played when a link is
 // hovered/tapped; `glow` is when the card lights up in the video
 // [fade-in start, full, hold end, fade-out end], measured from the footage.
-const INTRO = { seg: [0.8, 2.6] as const };
 const LINKS = [
   {
     num: "01",
@@ -84,8 +84,7 @@ const LINKS = [
     num: "03",
     title: "StudioUIX",
     desc: "Design, tecnologia e ideias para um mundo mais intencional.",
-    // TODO: link do StudioUIX. Enquanto vazio, o card aparece como "em breve".
-    href: "",
+    href: "https://studiouix.com",
     seg: [7.8, 10],
     glow: [8.6, 8.85, 9.05, 9.6],
   },
@@ -112,6 +111,7 @@ function Index() {
     (seg: readonly [number, number], navHref?: string, navAt?: number) => void
   >(() => {});
   const pointerType = useRef("mouse");
+  const hoverTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(() => {
     const track = trackRef.current;
@@ -150,26 +150,41 @@ function Index() {
     }
 
     const DUR = 10;
+    const END = DUR - 0.05;
     let target = 0;
     let shown = 0;
+    let lastY = scrollY;
     let play: Play | null = null;
     let raf = 0;
     let lastT = 0;
     const lastGlow: number[] = [];
 
-    function measure() {
+    function progress() {
       const r = track!.getBoundingClientRect();
       const total = r.height - innerHeight;
-      const p = total > 0 ? clamp(-r.top / total, 0, 1) : 0;
-      target = p * (DUR - 0.05);
+      return { p: total > 0 ? clamp(-r.top / total, 0, 1) : 0, total };
+    }
+
+    // Scrolling moves the video by the distance scrolled (not to an absolute
+    // position), so after a hover gesture the avatar stays where it is instead
+    // of rewinding through every other gesture back to the scroll position.
+    function onScroll() {
+      const { p, total } = progress();
+      const dy = scrollY - lastY;
+      lastY = scrollY;
       hint!.style.opacity = (1 - clamp(p / 0.06, 0, 1)).toFixed(2);
+      if (!dy || total <= 0) return;
+      // A tap is about to open a link: let the gesture finish.
+      if (play?.href) return;
+      if (play) stopPlay();
+      target = clamp(target + (dy / total) * END, 0, END);
     }
 
     function stopPlay() {
       if (!play) return;
       play = null;
       video!.pause();
-      shown = video!.currentTime;
+      shown = target = video!.currentTime;
     }
 
     playRef.current = (seg, navHref = "", navAt = 0) => {
@@ -177,6 +192,8 @@ function Index() {
         if (navHref) location.assign(navHref);
         return;
       }
+      // Already performing this gesture (e.g. the pointer re-entered the card).
+      if (play && play.end === seg[1] && !navHref) return;
       play = { end: seg[1], navAt, href: navHref };
       video!.currentTime = seg[0];
       video!.play().catch(() => {
@@ -220,12 +237,6 @@ function Index() {
       });
     }
 
-    function onScroll() {
-      measure();
-      // Scrolling always takes the avatar back, unless a tap is about to navigate.
-      if (play && !play.href) stopPlay();
-    }
-
     function onLoaded() {
       // iOS only paints seeked frames after the video has played once.
       video!
@@ -241,15 +252,16 @@ function Index() {
       cancelAnimationFrame(raf);
       load();
       if (reduce.matches) return;
-      measure();
-      shown = target;
+      lastY = scrollY;
+      shown = target = progress().p * END;
+      onScroll();
       raf = requestAnimationFrame(tick);
     }
 
     const onMotion = () => location.reload();
     video.addEventListener("loadeddata", onLoaded);
     addEventListener("scroll", onScroll, { passive: true });
-    addEventListener("resize", measure);
+
     desktop.addEventListener("change", start);
     reduce.addEventListener("change", onMotion);
     start();
@@ -259,7 +271,6 @@ function Index() {
       loadId++;
       video.removeEventListener("loadeddata", onLoaded);
       removeEventListener("scroll", onScroll);
-      removeEventListener("resize", measure);
       desktop.removeEventListener("change", start);
       reduce.removeEventListener("change", onMotion);
       if (objectUrl) URL.revokeObjectURL(objectUrl);
@@ -267,11 +278,6 @@ function Index() {
   }, []);
 
   function onCardClick(e: React.MouseEvent<HTMLAnchorElement>, l: (typeof LINKS)[number]) {
-    if (!l.href) {
-      e.preventDefault();
-      playRef.current(l.seg);
-      return;
-    }
     // On touch there is no hover: play the gesture first, open the link once
     // the avatar has selected the card.
     if (pointerType.current === "touch") {
@@ -314,17 +320,20 @@ function Index() {
                     ref={(el) => {
                       cardRefs.current[i] = el;
                     }}
-                    className={"card card-" + (i + 1) + (l.href ? "" : " soon")}
-                    href={l.href || undefined}
-                    target={l.href ? "_blank" : undefined}
-                    rel={l.href ? "noopener" : undefined}
-                    tabIndex={l.href ? undefined : 0}
-                    aria-disabled={l.href ? undefined : true}
+                    className={"card card-" + (i + 1)}
+                    href={l.href}
+                    target="_blank"
+                    rel="noopener"
                     style={{ animationDelay: 180 + i * 120 + "ms" }}
                     onPointerDown={(e) => (pointerType.current = e.pointerType)}
                     onPointerEnter={(e) => {
-                      if (e.pointerType === "mouse") playRef.current(l.seg);
+                      if (e.pointerType !== "mouse") return;
+                      // Small hover intent so sweeping across the cards doesn't
+                      // fire every gesture on the way.
+                      clearTimeout(hoverTimer.current);
+                      hoverTimer.current = setTimeout(() => playRef.current(l.seg), 140);
                     }}
+                    onPointerLeave={() => clearTimeout(hoverTimer.current)}
                     onFocus={(e) => {
                       if (e.currentTarget.matches(":focus-visible")) playRef.current(l.seg);
                     }}
@@ -335,36 +344,25 @@ function Index() {
                       <strong>{l.title}</strong>
                       <span>{l.desc}</span>
                     </span>
-                    {l.href ? (
-                      <span className="arrow">
-                        <svg
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          strokeWidth="1.6"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          aria-hidden="true"
-                        >
-                          <line x1="7" y1="17" x2="17" y2="7" />
-                          <polyline points="7 7 17 7 17 17" />
-                        </svg>
-                      </span>
-                    ) : (
-                      <span className="tag">Em breve</span>
-                    )}
+                    <span className="arrow">
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        strokeWidth="1.6"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <line x1="7" y1="17" x2="17" y2="7" />
+                        <polyline points="7 7 17 7 17 17" />
+                      </svg>
+                    </span>
                   </a>
                 ))}
               </nav>
 
               <div className="insta">
-                <a
-                  href="https://instagram.com/joao_cronemberger"
-                  target="_blank"
-                  rel="noopener"
-                  onPointerEnter={(e) => {
-                    if (e.pointerType === "mouse") playRef.current(INTRO.seg);
-                  }}
-                >
+                <a href="https://instagram.com/joao_cronemberger" target="_blank" rel="noopener">
                   <svg viewBox="0 0 24 24" fill="none" strokeWidth="1.6" aria-hidden="true">
                     <rect x="2.5" y="2.5" width="19" height="19" rx="5.5" />
                     <circle cx="12" cy="12" r="4.4" />
