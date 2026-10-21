@@ -85,11 +85,11 @@ const FRAMES = {
   count: 240,
   fps: 24,
   url: (i: number) => `/media/frames/mobile/${String(i + 1).padStart(3, "0")}.webp`,
+  // Per-frame cutouts of just his hand (transparent elsewhere), drawn on a
+  // canvas above the cards so the hand rests on / taps the cards instead of
+  // passing behind them. Covers x 50–80%, y 27–62% of the frame (see .hand).
+  hand: (i: number) => `/media/frames/mobile-hand/${String(i + 1).padStart(3, "0")}.webp`,
 };
-// Part of the mobile frame (fractions) where his hand crosses the cards' left
-// edge. It is redrawn on a canvas above the cards with the dark background
-// keyed out, so the hand rests on / points at the cards instead of behind them.
-const HAND = { x: 0.5, y: 0.28, w: 0.1, h: 0.34 };
 
 const LINKS = [
   {
@@ -145,7 +145,7 @@ function Index() {
     const canvas = canvasRef.current;
     const front = frontRef.current;
     const ctx = canvas?.getContext("2d");
-    const fctx = front?.getContext("2d", { willReadFrequently: true });
+    const fctx = front?.getContext("2d");
     if (!track || !video || !hint || !canvas || !front || !ctx || !fctx) return;
 
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
@@ -154,12 +154,15 @@ function Index() {
     let loadId = 0;
     let cues = MEDIA.mobile.cues;
     let frames: HTMLImageElement[] = [];
+    let hands: HTMLImageElement[] = [];
     let drawn = -1;
+    let handDrawn = -1;
 
     function loadFrames() {
-      frames.forEach((im) => (im.onload = null));
-      drawn = -1;
+      [...frames, ...hands].forEach((im) => (im.onload = null));
+      drawn = handDrawn = -1;
       frames = Array.from({ length: FRAMES.count }, () => new Image());
+      hands = Array.from({ length: FRAMES.count }, () => new Image());
       const rest = Array.from({ length: FRAMES.count - 1 }, (_, i) => i + 1);
       // Coarse-to-fine so scrubbing works early: first frame, every 8th, evens, odds.
       const order = reduce.matches
@@ -178,6 +181,10 @@ function Index() {
             drawFrame(shown, true);
         };
         im.src = FRAMES.url(i);
+        const hd = hands[i]!;
+        hd.decoding = "async";
+        hd.onload = () => i === drawn && drawFrame(shown, true);
+        hd.src = FRAMES.hand(i);
       });
     }
 
@@ -207,34 +214,15 @@ function Index() {
       drawn = i;
       ctx!.drawImage(im, 0, 0, canvas!.width, canvas!.height);
 
-      const sw = Math.round(im.naturalWidth * HAND.w);
-      const sh = Math.round(im.naturalHeight * HAND.h);
-      if (front!.width !== sw || front!.height !== sh) {
-        front!.width = sw;
-        front!.height = sh;
-      }
-      fctx!.drawImage(
-        im,
-        Math.round(im.naturalWidth * HAND.x),
-        Math.round(im.naturalHeight * HAND.y),
-        sw,
-        sh,
-        0,
-        0,
-        sw,
-        sh,
-      );
-      const px = fctx!.getImageData(0, 0, sw, sh);
-      const d = px.data;
-      for (let p = 0; p < d.length; p += 4) {
-        const r = d[p]!;
-        const b = d[p + 2]!;
-        const lum = 0.3 * r + 0.59 * d[p + 1]! + 0.11 * b;
-        // Skin and sparkles are bright and warm; card and background are dark.
-        const a = clamp((lum - 34) / 26, 0, 1) * clamp((r - b - 6) / 14, 0, 1);
-        d[p + 3] = Math.round(a * 255);
-      }
-      fctx!.putImageData(px, 0, 0);
+      // Only the cutout made for this exact frame lines up with it.
+      const hd = hands[i];
+      if (fit(front!, Math.min(devicePixelRatio || 1, 2))) handDrawn = -1;
+      if (handDrawn === i && ready(hd)) return;
+      fctx!.clearRect(0, 0, front!.width, front!.height);
+      if (ready(hd)) {
+        fctx!.drawImage(hd!, 0, 0, front!.width, front!.height);
+        handDrawn = i;
+      } else handDrawn = -1;
     }
 
     function load() {
@@ -425,7 +413,7 @@ function Index() {
       video.removeEventListener("loadeddata", onLoaded);
       removeEventListener("scroll", onScroll);
       removeEventListener("resize", onResize);
-      frames.forEach((im) => (im.onload = null));
+      [...frames, ...hands].forEach((im) => (im.onload = null));
       desktop.removeEventListener("change", start);
       reduce.removeEventListener("change", onMotion);
       if (objectUrl) URL.revokeObjectURL(objectUrl);

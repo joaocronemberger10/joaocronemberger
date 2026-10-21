@@ -181,7 +181,7 @@ html:has(.jc),body:has(.jc){background:#0e0d0b}
   background:linear-gradient(to bottom,var(--canvas),transparent 3%,transparent 97%,var(--canvas)),linear-gradient(to right,var(--canvas),transparent 3%,transparent 97%,var(--canvas))}
 .jc .avatar{display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:fill;background:var(--canvas);pointer-events:none}
 .jc .seq{position:absolute;inset:0;width:100%;height:100%;display:block;background:var(--canvas);pointer-events:none}
-.jc .hand{position:absolute;left:50%;top:28%;width:10%;height:34%;pointer-events:none}
+.jc .hand{position:absolute;left:50%;top:27%;width:30%;height:35%;pointer-events:none}
 .jc .panel{display:none}
 .jc .ui{position:absolute;inset:0}
 
