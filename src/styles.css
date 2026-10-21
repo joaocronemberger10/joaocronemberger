@@ -263,7 +263,7 @@ html:has(.jc),body:has(.jc){background:#0e0d0b}
   .jc .card .txt .short{display:none}
   .jc .card .num{font-family:var(--mono);color:var(--gold);letter-spacing:.2em;position:relative;z-index:1;font-size:max(10px,.6cqw);min-width:3.2cqw}
   .jc .card .txt{text-align:left}
-  .jc .card .txt strong{font-size:max(17px,1.85cqw);line-height:1.2;color:var(--text-primary);margin-bottom:.35cqw}
+  .jc .card .txt strong{font-size:max(17px,1.85cqw);line-height:1.5;white-space:normal;color:var(--text-primary);margin-bottom:.35cqw}
   .jc .card .txt span{font-size:max(12px,.92cqw);line-height:1.4}
   .jc .card .arrow svg{width:max(16px,1.2cqw);height:max(16px,1.2cqw)}
   .jc .insta{top:77.5%}
