@@ -71,8 +71,6 @@ const MEDIA = {
     ] as Cue[],
   },
   mobile: {
-    src: "/media/joao-links-mobile",
-    poster: "/media/joao-links-mobile.jpg",
     cues: [
       { seg: [2.6, 5.0], glow: [3.3, 3.48, 3.7, 4.3] },
       { seg: [5.0, 7.1], glow: [5.6, 5.78, 5.98, 6.5] },
@@ -80,6 +78,18 @@ const MEDIA = {
     ] as Cue[],
   },
 };
+
+// Mobile scrubs a WebP frame sequence on a canvas instead of seeking a video:
+// iOS seeks video coarsely, which made the scroll animation jump.
+const FRAMES = {
+  count: 240,
+  fps: 24,
+  url: (i: number) => `/media/frames/mobile/${String(i + 1).padStart(3, "0")}.webp`,
+};
+// Part of the mobile frame (fractions) where his hand crosses the cards' left
+// edge. It is redrawn on a canvas above the cards with the dark background
+// keyed out, so the hand rests on / points at the cards instead of behind them.
+const HAND = { x: 0.5, y: 0.28, w: 0.1, h: 0.34 };
 
 const LINKS = [
   {
@@ -120,6 +130,8 @@ type Play = { end: number; navAt: number; href: string };
 function Index() {
   const trackRef = useRef<HTMLElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const frontRef = useRef<HTMLCanvasElement | null>(null);
   const hintRef = useRef<HTMLDivElement | null>(null);
   const cardRefs = useRef<(HTMLElement | null)[]>([]);
   const playRef = useRef<(link: number, navHref?: string) => void>(() => {});
@@ -130,18 +142,113 @@ function Index() {
     const track = trackRef.current;
     const video = videoRef.current;
     const hint = hintRef.current;
-    if (!track || !video || !hint) return;
+    const canvas = canvasRef.current;
+    const front = frontRef.current;
+    const ctx = canvas?.getContext("2d");
+    const fctx = front?.getContext("2d", { willReadFrequently: true });
+    if (!track || !video || !hint || !canvas || !front || !ctx || !fctx) return;
 
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
     const desktop = matchMedia(DESKTOP_MQ);
     let objectUrl: string | null = null;
     let loadId = 0;
     let cues = MEDIA.mobile.cues;
+    let frames: HTMLImageElement[] = [];
+    let drawn = -1;
+
+    function loadFrames() {
+      frames.forEach((im) => (im.onload = null));
+      drawn = -1;
+      frames = Array.from({ length: FRAMES.count }, () => new Image());
+      const rest = Array.from({ length: FRAMES.count - 1 }, (_, i) => i + 1);
+      // Coarse-to-fine so scrubbing works early: first frame, every 8th, evens, odds.
+      const order = reduce.matches
+        ? [0]
+        : [
+            0,
+            ...rest.filter((i) => i % 8 === 0),
+            ...rest.filter((i) => i % 2 === 0 && i % 8 !== 0),
+            ...rest.filter((i) => i % 2 !== 0),
+          ];
+      order.forEach((i) => {
+        const im = frames[i]!;
+        im.decoding = "async";
+        im.onload = () => {
+          if (drawn < 0 || Math.abs(i - frameAt(shown)) < Math.abs(drawn - frameAt(shown)))
+            drawFrame(shown, true);
+        };
+        im.src = FRAMES.url(i);
+      });
+    }
+
+    const frameAt = (t: number) => clamp(Math.round(t * FRAMES.fps), 0, FRAMES.count - 1);
+    const ready = (im?: HTMLImageElement) => !!im?.complete && !!im.naturalWidth;
+
+    function fit(c: HTMLCanvasElement, dpr: number) {
+      const w = Math.round(c.clientWidth * dpr);
+      const h = Math.round(c.clientHeight * dpr);
+      if (c.width === w && c.height === h) return false;
+      c.width = w;
+      c.height = h;
+      return true;
+    }
+
+    function drawFrame(t: number, force = false) {
+      const want = frameAt(t);
+      let i = -1;
+      for (let d = 0; d < FRAMES.count && i < 0; d++) {
+        if (ready(frames[want - d])) i = want - d;
+        else if (ready(frames[want + d])) i = want + d;
+      }
+      const im = frames[i];
+      if (!im) return;
+      if (fit(canvas!, Math.min(devicePixelRatio || 1, 2))) force = true;
+      if (i === drawn && !force) return;
+      drawn = i;
+      ctx!.drawImage(im, 0, 0, canvas!.width, canvas!.height);
+
+      const sw = Math.round(im.naturalWidth * HAND.w);
+      const sh = Math.round(im.naturalHeight * HAND.h);
+      if (front!.width !== sw || front!.height !== sh) {
+        front!.width = sw;
+        front!.height = sh;
+      }
+      fctx!.drawImage(
+        im,
+        Math.round(im.naturalWidth * HAND.x),
+        Math.round(im.naturalHeight * HAND.y),
+        sw,
+        sh,
+        0,
+        0,
+        sw,
+        sh,
+      );
+      const px = fctx!.getImageData(0, 0, sw, sh);
+      const d = px.data;
+      for (let p = 0; p < d.length; p += 4) {
+        const r = d[p]!;
+        const b = d[p + 2]!;
+        const lum = 0.3 * r + 0.59 * d[p + 1]! + 0.11 * b;
+        // Skin and sparkles are bright and warm; card and background are dark.
+        const a = clamp((lum - 34) / 26, 0, 1) * clamp((r - b - 6) / 14, 0, 1);
+        d[p + 3] = Math.round(a * 255);
+      }
+      fctx!.putImageData(px, 0, 0);
+    }
 
     function load() {
-      const m = desktop.matches ? MEDIA.desktop : MEDIA.mobile;
-      cues = m.cues;
+      const m = desktop.matches ? MEDIA.desktop : null;
+      cues = m ? m.cues : MEDIA.mobile.cues;
       const id = ++loadId;
+      if (!m) {
+        video!.removeAttribute("src");
+        video!.removeAttribute("poster");
+        video!.load();
+        loadFrames();
+        return;
+      }
+      frames = [];
       const webm = video!.canPlayType('video/webm; codecs="vp9"') !== "";
       const src = m.src + (webm ? ".webm" : ".mp4");
       video!.poster = m.poster;
@@ -170,6 +277,7 @@ function Index() {
     let shown = 0;
     let lastY = scrollY;
     let play: Play | null = null;
+    let playT = 0;
     let raf = 0;
     let lastT = 0;
     const lastGlow: number[] = [];
@@ -195,9 +303,15 @@ function Index() {
       target = clamp(target + (dy / total) * END, 0, END);
     }
 
+    const usingFrames = () => !desktop.matches;
+
     function stopPlay() {
       if (!play) return;
       play = null;
+      if (usingFrames()) {
+        shown = target = playT;
+        return;
+      }
       video!.pause();
       shown = target = video!.currentTime;
     }
@@ -206,13 +320,18 @@ function Index() {
       const cue = cues[link];
       if (!cue) return;
       const { seg } = cue;
-      if (reduce.matches || video!.readyState < 2) {
+      const canPlay = usingFrames() ? drawn >= 0 : video!.readyState >= 2;
+      if (reduce.matches || !canPlay) {
         if (navHref) location.assign(navHref);
         return;
       }
       // Already performing this gesture (e.g. the pointer re-entered the card).
       if (play && play.end === seg[1] && !navHref) return;
       play = { end: seg[1], navAt: cue.glow[2], href: navHref };
+      if (usingFrames()) {
+        playT = seg[0];
+        return;
+      }
       video!.currentTime = seg[0];
       video!.play().catch(() => {
         play = null;
@@ -227,13 +346,24 @@ function Index() {
       let now: number;
 
       if (play) {
-        now = video!.currentTime;
+        const seq = usingFrames();
+        if (seq) {
+          playT = Math.min(play.end, playT + dt / 1000);
+          drawFrame(playT);
+        }
+        now = seq ? playT : video!.currentTime;
         if (play.href && now >= play.navAt) {
           const href = play.href;
           play.href = "";
           location.assign(href);
         }
-        if (now >= play.end || video!.ended) stopPlay();
+        if (now >= play.end || (!seq && video!.ended)) stopPlay();
+      } else if (usingFrames()) {
+        // Exponential glide toward the scroll target (as on studiouix.com).
+        shown += (target - shown) * (1 - Math.exp(-dt / 140));
+        if (Math.abs(target - shown) < 0.004) shown = target;
+        now = shown;
+        drawFrame(shown);
       } else {
         const k = 1 - Math.pow(1 - 0.12, dt / 16.67);
         shown += (target - shown) * k;
@@ -269,7 +399,10 @@ function Index() {
     function start() {
       cancelAnimationFrame(raf);
       load();
-      if (reduce.matches) return;
+      if (reduce.matches) {
+        shown = 0;
+        return;
+      }
       lastY = scrollY;
       shown = target = progress().p * END;
       onScroll();
@@ -277,6 +410,8 @@ function Index() {
     }
 
     const onMotion = () => location.reload();
+    const onResize = () => usingFrames() && drawFrame(shown, true);
+    addEventListener("resize", onResize);
     video.addEventListener("loadeddata", onLoaded);
     addEventListener("scroll", onScroll, { passive: true });
 
@@ -289,6 +424,8 @@ function Index() {
       loadId++;
       video.removeEventListener("loadeddata", onLoaded);
       removeEventListener("scroll", onScroll);
+      removeEventListener("resize", onResize);
+      frames.forEach((im) => (im.onload = null));
       desktop.removeEventListener("change", start);
       reduce.removeEventListener("change", onMotion);
       if (objectUrl) URL.revokeObjectURL(objectUrl);
@@ -320,6 +457,7 @@ function Index() {
               aria-hidden="true"
               tabIndex={-1}
             />
+            <canvas ref={canvasRef} className="seq" aria-hidden="true" />
             <div className="panel" />
 
             <div className="ui">
@@ -380,6 +518,8 @@ function Index() {
                   </a>
                 ))}
               </nav>
+
+              <canvas ref={frontRef} className="hand" aria-hidden="true" />
 
               <div className="insta">
                 <a href="https://instagram.com/joao_cronemberger" target="_blank" rel="noopener">
