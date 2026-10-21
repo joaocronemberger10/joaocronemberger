@@ -172,12 +172,12 @@ html:has(.jc),body:has(.jc){background:#050602;color:#f4efe4}
 .jc .scrub{height:320vh;height:320svh;position:relative}
 .jc .stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
 
-/* ---- Mobile / portrait (default): avatar fills the screen, links below his hand ---- */
-.jc .film{position:absolute;inset:0}
-.jc .avatar{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;background:var(--canvas);pointer-events:none}
-.jc .panel{position:absolute;left:0;right:0;bottom:0;height:64%;pointer-events:none;
-  background:linear-gradient(to bottom,transparent 0%,rgba(5,6,2,.78) 26%,rgba(5,6,2,.94) 48%,var(--canvas) 78%)}
-.jc .ui{position:absolute;left:0;right:0;bottom:0;padding:0 16px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;max-width:520px;margin:0 auto}
+/* ---- Mobile / portrait (default): avatar on top, links stacked below him ---- */
+.jc .film{position:absolute;inset:0;display:flex;flex-direction:column}
+.jc .avatar{display:block;flex:1 1 0;min-height:0;width:100%;object-fit:cover;object-position:50% 0;background:var(--canvas);pointer-events:none;
+  -webkit-mask-image:linear-gradient(to bottom,#000 72%,transparent);mask-image:linear-gradient(to bottom,#000 72%,transparent)}
+.jc .panel{display:none}
+.jc .ui{position:relative;z-index:1;width:100%;max-width:520px;margin:-44px auto 0;padding:0 16px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
 
 .jc .head{text-align:center;margin-bottom:14px}
 .jc .kicker{font-family:var(--mono);font-size:10px;letter-spacing:.32em;text-transform:uppercase;color:var(--gold);display:block;margin-bottom:6px}
@@ -209,8 +209,6 @@ html:has(.jc),body:has(.jc){background:#050602;color:#f4efe4}
 .jc .card .txt span{display:block;color:var(--text-secondary);font-size:12.5px;line-height:1.4;color:color-mix(in srgb,var(--text-primary) calc(var(--hl)*70%),var(--text-secondary))}
 .jc .card .arrow{color:var(--gold);display:inline-flex;position:relative;z-index:1;transition:transform .45s cubic-bezier(.2,.8,.2,1);animation:jc-arrow-glow 2.6s ease-in-out infinite}
 .jc .card .arrow svg{width:18px;height:18px;stroke:currentColor}
-.jc .card .tag{font-family:var(--mono);font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);border:1px solid var(--gold-muted);padding:4px 7px;position:relative;z-index:1;white-space:nowrap}
-.jc .card.soon{cursor:default}
 .jc .card:hover .arrow{transform:translate(3px,-3px)}
 @keyframes jc-arrow-glow{0%,100%{color:var(--gold)}50%{color:var(--text-primary)}}
 @keyframes jc-ember-spin{to{--jc-ember:360deg}}
@@ -243,13 +241,14 @@ html:has(.jc),body:has(.jc){background:#050602;color:#f4efe4}
   .jc .film{--fw:min(177.78vh,135vw);--fw:min(177.78svh,135vw);inset:auto;width:var(--fw);aspect-ratio:16/9;left:calc(50% - var(--fw)*.52);top:50%;transform:translateY(-50%);container-type:inline-size}
   .jc .film::after{content:"";position:absolute;inset:-1px;pointer-events:none;
     background:linear-gradient(to bottom,var(--canvas),transparent 5%,transparent 95%,var(--canvas)),linear-gradient(to right,var(--canvas),transparent 4%,transparent 96%,var(--canvas))}
-  .jc .avatar{object-fit:fill}
+  .jc .film{display:block}
+  .jc .avatar{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;-webkit-mask-image:none;mask-image:none}
   /* Hides the UI baked into the footage; only the avatar side stays visible. */
-  .jc .panel{left:39.5%;right:0;top:0;bottom:0;height:auto;
+  .jc .panel{display:block;position:absolute;left:39.5%;right:0;top:0;bottom:0;height:auto;
     background:
       radial-gradient(60% 45% at 0% 45%,rgba(40,28,16,.55),transparent 70%),
       linear-gradient(to right,rgba(10,8,4,0) 0%,rgba(10,8,4,.9) 9%,#090703 14%,#060602 45%,var(--canvas) 70%)}
-  .jc .ui{position:absolute;inset:0;padding:0;display:block;max-width:none}
+  .jc .ui{position:absolute;inset:0;padding:0;margin:0;display:block;max-width:none}
   .jc .head,.jc .insta,.jc footer{position:absolute;left:38.6%;width:47.5%;margin:0}
   .jc .head{top:9.5%}
   .jc .kicker{font-size:max(10px,.62cqw);margin-bottom:.7cqw}
