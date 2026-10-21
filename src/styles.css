@@ -205,7 +205,10 @@ html:has(.jc),body:has(.jc){background:#0e0d0b}
 .jc .card-3{top:50.15%}
 .jc .card:focus-visible{outline:2px solid var(--gold-hover);outline-offset:3px}
 /* Ember border sweep (kept from the previous design). */
-.jc .card::before{content:"";position:absolute;inset:0;padding:1.5px;border-radius:inherit;background:conic-gradient(from var(--jc-ember),transparent 0deg,transparent 270deg,var(--gold-muted) 314deg,var(--gold-hover) 336deg,var(--gold) 348deg,var(--gold-hover) 359deg,transparent 360deg);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:jc-ember-spin 3.6s linear infinite;pointer-events:none}
+.jc .card::before{content:"";position:absolute;inset:0;padding:1.5px;border-radius:inherit;background:conic-gradient(from var(--jc-ember),transparent 0deg,transparent 270deg,var(--ember-muted,var(--gold-muted)) 314deg,var(--ember-hi,var(--gold-hover)) 336deg,var(--ember,var(--gold)) 348deg,var(--ember-hi,var(--gold-hover)) 359deg,transparent 360deg);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:jc-ember-spin 3.6s linear infinite;pointer-events:none}
+/* Spark colour per link: 01 stays gold, 02 Shopee orange, 03 StudioUIX metallic blue. */
+.jc .card-2{--ember-muted:rgba(238,77,45,.3);--ember:#ee4d2d;--ember-hi:#ff8a5c}
+.jc .card-3{--ember-muted:rgba(0,164,252,.3);--ember:#00a4fc;--ember-hi:#9fe0ff}
 /* Gold "selected" fill + glint, driven by --hl in sync with the video. */
 .jc .card::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:var(--hl);
   background:
