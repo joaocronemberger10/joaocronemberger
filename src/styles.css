@@ -240,6 +240,16 @@ html:has(.jc),body:has(.jc){background:#0e0d0b}
 .jc .hint .line{width:2px;height:40px;border-radius:2px;background:linear-gradient(var(--gold-hover),var(--gold) 55%,transparent);animation:jc-drip 1.7s ease-in-out infinite;filter:drop-shadow(0 0 6px rgba(201,162,75,.55))}
 @keyframes jc-drip{0%{transform:scaleY(0);transform-origin:top}45%{transform:scaleY(1);transform-origin:top}55%{transform:scaleY(1);transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
 
+/* Mobile browsers grow and shrink their toolbars while scrolling, which changes 100vh/dvh.
+   Size the stage to the largest viewport and place the film within the smallest one,
+   both fixed values, so nothing jumps or resizes mid-scroll. */
+@media not all and (min-aspect-ratio:1/1) and (min-width:740px) and (min-height:560px){
+  .jc .stage{--fw:min(100vw,63vh);--fw:min(100vw,63svh);height:100vh;height:100lvh;background:var(--canvas)}
+  .jc .film{top:50vh;top:50svh}
+  /* The switch sits in the gap between the cover name and the tagline. */
+  .jc .stage .tgl{--w:54px;--h:29px;--k:23px;top:calc(50vh - var(--fw)*8/9 + var(--fw)*16/9*.18);top:calc(50svh - var(--fw)*8/9 + var(--fw)*16/9*.18);right:calc(50vw - var(--fw)/2 + var(--fw)*.04)}
+}
+
 /* Magazine-cover layout pieces, mobile only. */
 .jc .cover,.jc .headl,.jc .handle,.jc .label{display:none}
 @media not all and (min-aspect-ratio:1/1) and (min-width:740px) and (min-height:560px){
