@@ -264,16 +264,16 @@ function Index() {
       drawn = i;
       ctx!.drawImage(im, 0, 0, canvas!.width, canvas!.height);
 
-      // Only the cutout made for this exact frame lines up with it.
+      // Only the cutout made for this exact frame lines up with it. While that
+      // cutout is still loading, keep the previous one on screen instead of
+      // clearing — clearing made the hand blink while scrubbing.
       for (const l of layers) {
         const cut = l.imgs[i];
         if (fit(l.el, Math.min(devicePixelRatio || 1, 2))) l.drawn = -1;
-        if (l.drawn === i && ready(cut)) continue;
+        if (l.drawn === i || !ready(cut)) continue;
         l.ctx.clearRect(0, 0, l.el.width, l.el.height);
-        if (ready(cut)) {
-          l.ctx.drawImage(cut!, 0, 0, l.el.width, l.el.height);
-          l.drawn = i;
-        } else l.drawn = -1;
+        l.ctx.drawImage(cut!, 0, 0, l.el.width, l.el.height);
+        l.drawn = i;
       }
 
       const [r0, r1] = FRAMES.reveal;
