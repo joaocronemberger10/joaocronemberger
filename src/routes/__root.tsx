@@ -90,6 +90,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content: "UYQUeQ6ioet3zRwUKAAiPNu2t1HHoBGMK-162e_d5WM",
       },
       { property: "og:site_name", content: "João Cronemberger" },
+      { property: "og:locale", content: "pt_BR" },
       { property: "og:title", content: "João Cronemberger — Engenheiro e Criador" },
       {
         property: "og:description",
@@ -98,7 +99,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
       {
@@ -122,7 +122,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="pt-BR">
       <head>
         <HeadContent />
       </head>
