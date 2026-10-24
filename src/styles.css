@@ -267,6 +267,56 @@ html:has(.jc),body:has(.jc){background:#0e0d0b}
   .jc .hint{top:auto;bottom:16px;right:16px}
 }
 
+/* ---- Theme switch (sun = light, neon eclipse = dark) ---- */
+.jc .tgl{--w:64px;--h:34px;--k:28px;position:absolute;top:14px;right:14px;z-index:20;width:var(--w);height:var(--h);padding:0;border-radius:999px;border:1px solid rgba(255,255,255,.16);
+  background:#151515;cursor:pointer;-webkit-tap-highlight-color:transparent;isolation:isolate;transition:background .5s,border-color .5s}
+.jc .tgl:focus-visible{outline:2px solid var(--gold-hover);outline-offset:4px}
+.jc .tgl .liquid{position:absolute;inset:2px;border-radius:inherit;overflow:hidden;opacity:0;transition:opacity .45s}
+.jc .tgl .liquid::before{content:"";position:absolute;inset:-60% -40%;
+  background:
+    radial-gradient(30% 45% at 20% 50%,#3dff6e,transparent 70%),
+    radial-gradient(30% 45% at 45% 40%,#f3ff38,transparent 70%),
+    radial-gradient(30% 45% at 70% 60%,#ff2fa8,transparent 70%),
+    radial-gradient(30% 45% at 90% 45%,#8a3cff,transparent 70%),
+    radial-gradient(30% 45% at 55% 80%,#ff8a1f,transparent 70%),
+    radial-gradient(30% 45% at 30% 20%,#27e3ff,transparent 70%);
+  filter:blur(3px) saturate(1.6);animation:jc-tgl-spin 3.2s linear infinite}
+.jc .tgl .bloom{position:absolute;inset:-7px -9px;border-radius:999px;z-index:-1;opacity:0;transition:opacity .45s;
+  background:conic-gradient(from 0deg,#3dff6e,#f3ff38,#ff8a1f,#ff2fa8,#8a3cff,#27e3ff,#3dff6e);filter:blur(11px) saturate(1.4);animation:jc-tgl-hue 4s linear infinite}
+.jc .tgl .knob{position:absolute;top:50%;left:3px;width:var(--k);height:var(--k);margin-top:calc(var(--k)/-2);border-radius:50%;transition:transform .6s cubic-bezier(.5,1.7,.45,1)}
+.jc .tgl .corona{position:absolute;inset:-3px;border-radius:50%;opacity:0;transition:opacity .4s;
+  background:conic-gradient(from 0deg,#3dff6e,#f3ff38,#ff8a1f,#ff2fa8,#8a3cff,#27e3ff,#3dff6e);filter:saturate(1.6);animation:jc-tgl-spin 2.4s linear infinite}
+.jc .tgl .corona::after{content:"";position:absolute;inset:-6px;border-radius:50%;background:inherit;filter:blur(7px);opacity:.85}
+.jc .tgl .disc{position:absolute;inset:0;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#fff 0%,#f4f4f4 45%,#d7d7d7 100%);box-shadow:0 2px 6px rgba(0,0,0,.45),0 0 10px rgba(255,255,255,.25);transition:background .35s,box-shadow .35s}
+.jc .tgl .burst{position:absolute;right:2px;top:50%;width:var(--h);height:var(--h);margin-top:calc(var(--h)/-2);border-radius:50%;pointer-events:none;opacity:0;
+  background:radial-gradient(circle,#fff 0%,#fff6b0 25%,rgba(255,47,168,.6) 50%,transparent 70%)}
+.jc .tgl.flash .burst{animation:jc-tgl-burst .7s ease-out}
+.jc .tgl[aria-checked="true"] .liquid,.jc .tgl[aria-checked="true"] .bloom,.jc .tgl[aria-checked="true"] .corona{opacity:1}
+.jc .tgl[aria-checked="true"] .knob{transform:translateX(calc(var(--w) - var(--k) - 8px))}
+.jc .tgl[aria-checked="true"] .disc{background:radial-gradient(circle at 42% 38%,#1a1a1a,#030303 72%);box-shadow:inset 0 0 6px rgba(0,0,0,.9),0 0 0 1px rgba(0,0,0,.6)}
+.jc[data-theme="light"] .tgl{background:#e7dac0;border-color:rgba(60,40,10,.18);box-shadow:inset 0 1px 3px rgba(60,40,10,.25)}
+@keyframes jc-tgl-spin{to{transform:rotate(360deg)}}
+@keyframes jc-tgl-hue{to{filter:blur(11px) saturate(1.4) hue-rotate(360deg)}}
+@keyframes jc-tgl-burst{0%{opacity:.95;transform:scale(.4)}100%{opacity:0;transform:scale(2.6)}}
+
+/* ---- Light theme: cream/gold interface; the footage stays as it is ---- */
+html:has(.jc[data-theme="light"]),body:has(.jc[data-theme="light"]){background:#efe4cc}
+.jc[data-theme="light"]{--canvas:#efe4cc;--panel:#f1e6cd;--panel-2:#fbf5e8;--gold:#a87b26;--gold-hover:#c9962f;--gold-muted:rgba(150,110,40,.35);--text-primary:#2a2116;--text-secondary:#6b5a3e}
+.jc[data-theme="light"] .card .txt strong{color:#2a2116}
+.jc[data-theme="light"] .card{box-shadow:0 6px 18px -10px rgba(60,40,10,.5),0 0 calc(10px + var(--hl)*34px) calc(-6px + var(--hl)*4px) rgba(227,189,106,calc(.25 + var(--hl)*.5))}
+.jc[data-theme="light"] .head h1,.jc[data-theme="light"] .kicker{text-shadow:none}
+@media not all and (min-aspect-ratio:1/1) and (min-width:740px) and (min-height:560px){
+  .jc[data-theme="light"] .insta a{background:rgba(251,245,232,.92)}
+  /* These sit on the dark footage, so they keep their light-on-dark colours. */
+  .jc[data-theme="light"] .handle{color:#c9a24b}
+  .jc[data-theme="light"] .label{color:#d9cdb2}
+  .jc[data-theme="light"] .label::after{background:linear-gradient(#c9a24b,transparent)}
+  .jc[data-theme="light"] footer p{color:#ddd1b6}
+  .jc[data-theme="light"] .hint span{color:#f4efe4}
+  .jc[data-theme="light"] .cover .first{color:#f4efe4}
+}
+
 /* ---- Desktop / landscape: the whole 16:9 scene, real UI laid over the video's cards ---- */
 @media (min-aspect-ratio:1/1) and (min-width:740px) and (min-height:560px){
   html:has(.jc),body:has(.jc){background:#050602}
@@ -306,6 +356,11 @@ html:has(.jc),body:has(.jc){background:#0e0d0b}
   .jc footer .mark{font-size:max(15px,1.2cqw);margin-bottom:.5cqw}
   .jc footer p{font-size:max(9px,.55cqw);letter-spacing:.26em}
   .jc .hint{top:auto;bottom:5vh;right:3vw}
+  .jc .tgl{top:22px;right:24px}
+  .jc[data-theme="light"] .panel{background:
+    radial-gradient(60% 45% at 0% 45%,rgba(255,240,205,.35),transparent 70%),
+    linear-gradient(to right,rgba(239,228,204,0) 0%,rgba(239,228,204,.92) 9%,#efe4cc 14%)}
+  .jc[data-theme="light"] .hint span{text-shadow:none}
 }
 
 @media(prefers-reduced-motion:reduce){

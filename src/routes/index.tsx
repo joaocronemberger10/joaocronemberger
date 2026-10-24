@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -130,6 +130,17 @@ function envelope(t: number, [a, b, c, d]: readonly [number, number, number, num
   return 1;
 }
 
+type Theme = "dark" | "light";
+const THEME_KEY = "jc-theme";
+
+function storedTheme(): Theme {
+  try {
+    return localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark";
+  } catch {
+    return "dark";
+  }
+}
+
 type Play = { end: number; navAt: number; href: string };
 
 function Index() {
@@ -144,6 +155,10 @@ function Index() {
   const playRef = useRef<(link: number, navHref?: string) => void>(() => {});
   const pointerType = useRef("mouse");
   const hoverTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const [theme, setTheme] = useState<Theme>("dark");
+
+  // The saved choice is only readable in the browser; the server renders dark.
+  useEffect(() => setTheme(storedTheme()), []);
 
   useEffect(() => {
     const track = trackRef.current;
@@ -469,7 +484,7 @@ function Index() {
   }
 
   return (
-    <div className="jc">
+    <div className="jc" data-theme={theme}>
       <section className="scrub" ref={trackRef}>
         <div className="stage">
           <div className="film">
@@ -579,6 +594,38 @@ function Index() {
               </footer>
             </div>
           </div>
+
+          {/* Theme switch: white sun = light, neon eclipse = dark. */}
+          <button
+            type="button"
+            className="tgl"
+            role="switch"
+            aria-checked={theme === "dark"}
+            aria-label="Modo escuro"
+            onClick={(e) => {
+              const next: Theme = theme === "dark" ? "light" : "dark";
+              setTheme(next);
+              try {
+                localStorage.setItem(THEME_KEY, next);
+              } catch {
+                /* private mode: the choice just isn't remembered */
+              }
+              const b = e.currentTarget;
+              if (next === "dark") {
+                b.classList.remove("flash");
+                void b.offsetWidth;
+                b.classList.add("flash");
+              }
+            }}
+          >
+            <span className="bloom" />
+            <span className="liquid" />
+            <span className="burst" />
+            <span className="knob">
+              <span className="corona" />
+              <span className="disc" />
+            </span>
+          </button>
 
           <div className="hint" ref={hintRef} aria-hidden="true">
             <span>Role</span>
