@@ -470,7 +470,7 @@ function Index() {
 
   return (
     <div className="jc">
-      <section className="scrub" ref={trackRef}>
+      <main className="scrub" ref={trackRef}>
         <div className="stage">
           <div className="film">
             <video
@@ -530,11 +530,14 @@ function Index() {
                     }}
                     onClick={(e) => onCardClick(e, i)}
                   >
-                    <span className="num">{l.num}</span>
+                    <span className="num" aria-hidden="true">
+                      {l.num}
+                    </span>
                     <span className="txt">
                       <strong>{l.title}</strong>
                       <span className="desc">{l.desc}</span>
                       <span className="short">{l.short}</span>
+                      <span className="sr-only"> (abre em nova aba)</span>
                     </span>
                     <span className="arrow">
                       <svg
@@ -570,6 +573,7 @@ function Index() {
                     <circle cx="17.6" cy="6.4" r="1.1" fill="currentColor" stroke="none" />
                   </svg>
                   Me siga no Instagram
+                  <span className="sr-only"> (abre em nova aba)</span>
                 </a>
               </div>
 
@@ -585,7 +589,7 @@ function Index() {
             <div className="line" />
           </div>
         </div>
-      </section>
+      </main>
     </div>
   );
 }
