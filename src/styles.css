@@ -182,7 +182,6 @@ html:has(.jc),body:has(.jc){background:#0e0d0b}
 .jc .avatar{display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:fill;background:var(--canvas);pointer-events:none}
 .jc .seq{position:absolute;inset:0;width:100%;height:100%;display:block;background:var(--canvas);pointer-events:none}
 .jc .hand{position:absolute;left:50%;top:27%;width:30%;height:35%;pointer-events:none}
-.jc .handd{display:none}
 .jc .panel{display:none}
 .jc .ui{position:absolute;inset:0}
 
@@ -241,16 +240,6 @@ html:has(.jc),body:has(.jc){background:#0e0d0b}
 .jc .hint .line{width:2px;height:40px;border-radius:2px;background:linear-gradient(var(--gold-hover),var(--gold) 55%,transparent);animation:jc-drip 1.7s ease-in-out infinite;filter:drop-shadow(0 0 6px rgba(201,162,75,.55))}
 @keyframes jc-drip{0%{transform:scaleY(0);transform-origin:top}45%{transform:scaleY(1);transform-origin:top}55%{transform:scaleY(1);transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
 
-/* Mobile browsers grow and shrink their toolbars while scrolling, which changes 100vh/dvh.
-   Size the stage to the largest viewport and place the film within the smallest one,
-   both fixed values, so nothing jumps or resizes mid-scroll. */
-@media not all and (min-aspect-ratio:1/1) and (min-width:740px) and (min-height:560px){
-  .jc .stage{--fw:min(100vw,63vh);--fw:min(100vw,63svh);height:100vh;height:100lvh;background:var(--canvas)}
-  .jc .film{top:50vh;top:50svh}
-  /* The switch sits in the gap between the cover name and the tagline. */
-  .jc .stage .tgl{--w:54px;--h:29px;--k:23px;top:calc(50vh - var(--fw)*8/9 + var(--fw)*16/9*.18);top:calc(50svh - var(--fw)*8/9 + var(--fw)*16/9*.18);right:calc(50vw - var(--fw)/2 + var(--fw)*.04)}
-}
-
 /* Magazine-cover layout pieces, mobile only. */
 .jc .cover,.jc .headl,.jc .handle,.jc .label{display:none}
 @media not all and (min-aspect-ratio:1/1) and (min-width:740px) and (min-height:560px){
@@ -276,53 +265,6 @@ html:has(.jc),body:has(.jc){background:#0e0d0b}
   .jc footer .mark{display:none}
   .jc footer p{font-size:max(8px,2.1cqw);letter-spacing:.24em;color:#ddd1b6;opacity:.9}
   .jc .hint{top:auto;bottom:16px;right:16px}
-}
-
-/* ---- Theme switch (sun = light, neon eclipse = dark) ---- */
-.jc .tgl{--w:64px;--h:34px;--k:28px;position:absolute;top:14px;right:14px;z-index:20;width:var(--w);height:var(--h);padding:0;border-radius:999px;border:1px solid rgba(255,255,255,.16);
-  background:#151515;cursor:pointer;-webkit-tap-highlight-color:transparent;isolation:isolate;transition:background .5s,border-color .5s}
-.jc .tgl:focus-visible{outline:2px solid var(--gold-hover);outline-offset:4px}
-.jc .tgl .liquid{position:absolute;inset:2px;border-radius:inherit;overflow:hidden;opacity:0;transition:opacity .45s}
-.jc .tgl .liquid::before{content:"";position:absolute;inset:-60% -40%;
-  background:
-    radial-gradient(30% 45% at 20% 50%,#3dff6e,transparent 70%),
-    radial-gradient(30% 45% at 45% 40%,#f3ff38,transparent 70%),
-    radial-gradient(30% 45% at 70% 60%,#ff2fa8,transparent 70%),
-    radial-gradient(30% 45% at 90% 45%,#8a3cff,transparent 70%),
-    radial-gradient(30% 45% at 55% 80%,#ff8a1f,transparent 70%),
-    radial-gradient(30% 45% at 30% 20%,#27e3ff,transparent 70%);
-  filter:blur(3px) saturate(1.6);animation:jc-tgl-spin 3.2s linear infinite}
-.jc .tgl .bloom{position:absolute;inset:-7px -9px;border-radius:999px;z-index:-1;opacity:0;transition:opacity .45s;
-  background:conic-gradient(from 0deg,#3dff6e,#f3ff38,#ff8a1f,#ff2fa8,#8a3cff,#27e3ff,#3dff6e);filter:blur(11px) saturate(1.4);animation:jc-tgl-hue 4s linear infinite}
-.jc .tgl .knob{position:absolute;top:50%;left:3px;width:var(--k);height:var(--k);margin-top:calc(var(--k)/-2);border-radius:50%;transition:transform .6s cubic-bezier(.5,1.7,.45,1)}
-.jc .tgl .corona{position:absolute;inset:-3px;border-radius:50%;opacity:0;transition:opacity .4s;
-  background:conic-gradient(from 0deg,#3dff6e,#f3ff38,#ff8a1f,#ff2fa8,#8a3cff,#27e3ff,#3dff6e);filter:saturate(1.6);animation:jc-tgl-spin 2.4s linear infinite}
-.jc .tgl .corona::after{content:"";position:absolute;inset:-6px;border-radius:50%;background:inherit;filter:blur(7px);opacity:.85}
-.jc .tgl .disc{position:absolute;inset:0;border-radius:50%;
-  background:radial-gradient(circle at 35% 30%,#fff 0%,#f4f4f4 45%,#d7d7d7 100%);box-shadow:0 2px 6px rgba(0,0,0,.45),0 0 10px rgba(255,255,255,.25);transition:background .35s,box-shadow .35s}
-.jc .tgl .burst{position:absolute;right:2px;top:50%;width:var(--h);height:var(--h);margin-top:calc(var(--h)/-2);border-radius:50%;pointer-events:none;opacity:0;
-  background:radial-gradient(circle,#fff 0%,#fff6b0 25%,rgba(255,47,168,.6) 50%,transparent 70%)}
-.jc .tgl.flash .burst{animation:jc-tgl-burst .7s ease-out}
-.jc .tgl[aria-checked="true"] .liquid,.jc .tgl[aria-checked="true"] .bloom,.jc .tgl[aria-checked="true"] .corona{opacity:1}
-.jc .tgl[aria-checked="true"] .knob{transform:translateX(calc(var(--w) - var(--k) - 8px))}
-.jc .tgl[aria-checked="true"] .disc{background:radial-gradient(circle at 42% 38%,#1a1a1a,#030303 72%);box-shadow:inset 0 0 6px rgba(0,0,0,.9),0 0 0 1px rgba(0,0,0,.6)}
-.jc[data-theme="light"] .tgl{background:#e7dac0;border-color:rgba(60,40,10,.18);box-shadow:inset 0 1px 3px rgba(60,40,10,.25)}
-@keyframes jc-tgl-spin{to{transform:rotate(360deg)}}
-@keyframes jc-tgl-hue{to{filter:blur(11px) saturate(1.4) hue-rotate(360deg)}}
-@keyframes jc-tgl-burst{0%{opacity:.95;transform:scale(.4)}100%{opacity:0;transform:scale(2.6)}}
-
-/* ---- Light theme: only the link buttons turn cream; page and footage stay dark ---- */
-.jc[data-theme="light"] .card,.jc[data-theme="light"] .insta a{--panel:#f1e6cd;--panel-2:#fbf5e8;--gold:#a87b26;--gold-hover:#c9962f;--text-primary:#2a2116;--text-secondary:#6b5a3e}
-.jc[data-theme="light"] .card .txt strong{color:#2a2116}
-.jc[data-theme="light"] .card .num{color:#a87b26}
-.jc[data-theme="light"] .card{box-shadow:0 6px 18px -10px rgba(0,0,0,.6),0 0 calc(10px + var(--hl)*34px) calc(-6px + var(--hl)*4px) rgba(227,189,106,calc(.25 + var(--hl)*.5))}
-.jc[data-theme="light"] .insta a{background:rgba(251,245,232,.94);color:#2a2116}
-@media not all and (min-aspect-ratio:1/1) and (min-width:740px) and (min-height:560px){
-  .jc[data-theme="light"] .insta a{border-color:#dc2743}
-}
-@media (min-aspect-ratio:1/1) and (min-width:740px) and (min-height:560px){
-  /* desktop link is an underlined label, so give it a pill only in light mode */
-  .jc[data-theme="light"] .insta a{border:1px solid rgba(168,123,38,.6);border-radius:999px;padding:8px 16px}
 }
 
 /* ---- Desktop / landscape: the whole 16:9 scene, real UI laid over the video's cards ---- */
@@ -364,10 +306,6 @@ html:has(.jc),body:has(.jc){background:#0e0d0b}
   .jc footer .mark{font-size:max(15px,1.2cqw);margin-bottom:.5cqw}
   .jc footer p{font-size:max(9px,.55cqw);letter-spacing:.26em}
   .jc .hint{top:auto;bottom:5vh;right:3vw}
-  .jc .tgl{top:22px;right:24px}
-  /* His hand, redrawn above the cards; once it is showing the cards drop their faded left edge. */
-  .jc .handd{display:block;position:absolute;left:30%;top:18%;width:22%;height:62%;pointer-events:none}
-  .jc .film.handed .card{-webkit-mask-image:none;mask-image:none}
 }
 
 @media(prefers-reduced-motion:reduce){

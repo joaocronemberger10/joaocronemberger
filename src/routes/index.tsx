@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -89,8 +89,6 @@ const FRAMES = {
   // canvas above the cards so the hand rests on / taps the cards instead of
   // passing behind them. Covers x 50–80%, y 27–62% of the frame (see .hand).
   hand: (i: number) => `/media/frames/mobile-hand/${String(i + 1).padStart(3, "0")}.webp`,
-  // Desktop video: the same hand layer, covering x 30–52%, y 18–80% (see .handd).
-  deskHand: (i: number) => `/media/frames/desktop-hand/${String(i + 1).padStart(3, "0")}.webp`,
   // Same idea for his head (x 10–64%, y 5–20%, see .headl): drawn above the big
   // name so his hair passes in front of the letters, like a magazine cover.
   head: (i: number) => `/media/frames/mobile-head/${String(i + 1).padStart(3, "0")}.webp`,
@@ -132,17 +130,6 @@ function envelope(t: number, [a, b, c, d]: readonly [number, number, number, num
   return 1;
 }
 
-type Theme = "dark" | "light";
-const THEME_KEY = "jc-theme";
-
-function storedTheme(): Theme {
-  try {
-    return localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark";
-  } catch {
-    return "dark";
-  }
-}
-
 type Play = { end: number; navAt: number; href: string };
 
 function Index() {
@@ -150,7 +137,6 @@ function Index() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const frontRef = useRef<HTMLCanvasElement | null>(null);
-  const deskHandRef = useRef<HTMLCanvasElement | null>(null);
   const headRef = useRef<HTMLCanvasElement | null>(null);
   const coverRef = useRef<HTMLDivElement | null>(null);
   const hintRef = useRef<HTMLDivElement | null>(null);
@@ -158,10 +144,6 @@ function Index() {
   const playRef = useRef<(link: number, navHref?: string) => void>(() => {});
   const pointerType = useRef("mouse");
   const hoverTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const [theme, setTheme] = useState<Theme>("dark");
-
-  // The saved choice is only readable in the browser; the server renders dark.
-  useEffect(() => setTheme(storedTheme()), []);
 
   useEffect(() => {
     const track = trackRef.current;
@@ -264,56 +246,21 @@ function Index() {
       drawn = i;
       ctx!.drawImage(im, 0, 0, canvas!.width, canvas!.height);
 
-      // Only the cutout made for this exact frame lines up with it. While that
-      // cutout is still loading, keep the previous one on screen instead of
-      // clearing — clearing made the hand blink while scrubbing.
+      // Only the cutout made for this exact frame lines up with it.
       for (const l of layers) {
         const cut = l.imgs[i];
         if (fit(l.el, Math.min(devicePixelRatio || 1, 2))) l.drawn = -1;
-        if (l.drawn === i || !ready(cut)) continue;
+        if (l.drawn === i && ready(cut)) continue;
         l.ctx.clearRect(0, 0, l.el.width, l.el.height);
-        l.ctx.drawImage(cut!, 0, 0, l.el.width, l.el.height);
-        l.drawn = i;
+        if (ready(cut)) {
+          l.ctx.drawImage(cut!, 0, 0, l.el.width, l.el.height);
+          l.drawn = i;
+        } else l.drawn = -1;
       }
 
       const [r0, r1] = FRAMES.reveal;
       const glow = Number(ease(clamp((t - r0) / (r1 - r0), 0, 1)).toFixed(3));
       if (glow !== lit) cover!.style.setProperty("--lit", String((lit = glow)));
-    }
-
-    // Desktop hand layer, drawn for the frame the video is actually showing.
-    const deskEl = deskHandRef.current;
-    const deskCtx = deskEl?.getContext("2d");
-    let deskHands: HTMLImageElement[] = [];
-    let deskDrawn = -1;
-
-    function drawDeskHand(mediaTime: number) {
-      if (!deskEl || !deskCtx || !desktop.matches) return;
-      const i = frameAt(mediaTime);
-      const im = deskHands[i];
-      if (fit(deskEl, Math.min(devicePixelRatio || 1, 2))) deskDrawn = -1;
-      if (i === deskDrawn) return;
-      deskCtx.clearRect(0, 0, deskEl.width, deskEl.height);
-      if (!ready(im)) {
-        deskDrawn = -1;
-        return;
-      }
-      deskCtx.drawImage(im!, 0, 0, deskEl.width, deskEl.height);
-      deskDrawn = i;
-      // Until a cutout is on screen the cards keep their faded edge instead.
-      deskEl.parentElement?.parentElement?.classList.add("handed");
-    }
-
-    function loadDeskHands() {
-      deskHands.forEach((im) => (im.onload = null));
-      deskDrawn = -1;
-      deskHands = Array.from({ length: FRAMES.count }, (_, i) => {
-        const im = new Image();
-        im.decoding = "async";
-        im.onload = () => i === frameAt(video!.currentTime) && drawDeskHand(video!.currentTime);
-        im.src = FRAMES.deskHand(i);
-        return im;
-      });
     }
 
     function load() {
@@ -336,7 +283,6 @@ function Index() {
         video!.load();
         return;
       }
-      loadDeskHands();
       // Fully buffered blob = reliable frame-accurate seeking while scrubbing.
       fetch(src)
         .then((r) => (r.ok ? r.blob() : Promise.reject(r.status)))
@@ -457,8 +403,6 @@ function Index() {
           video!.currentTime = shown;
       }
 
-      if (!usingFrames() && !frameCallbacks) drawDeskHand(video!.currentTime);
-
       cues.forEach((c, i) => {
         const g = envelope(now, c.glow);
         if (lastGlow[i] !== undefined && Math.abs(lastGlow[i] - g) < 0.004) return;
@@ -466,15 +410,6 @@ function Index() {
         cardRefs.current[i]?.style.setProperty("--hl", g.toFixed(3));
       });
     }
-
-    // Where supported, follow the exact frames the video presents.
-    const frameCallbacks = "requestVideoFrameCallback" in HTMLVideoElement.prototype;
-    let vfc = 0;
-    const onVideoFrame = (_: number, meta: VideoFrameCallbackMetadata) => {
-      drawDeskHand(meta.mediaTime);
-      vfc = video!.requestVideoFrameCallback(onVideoFrame);
-    };
-    if (frameCallbacks) vfc = video.requestVideoFrameCallback(onVideoFrame);
 
     function onLoaded() {
       // iOS only paints seeked frames after the video has played once.
@@ -512,8 +447,6 @@ function Index() {
 
     return () => {
       cancelAnimationFrame(raf);
-      if (frameCallbacks) video.cancelVideoFrameCallback(vfc);
-      deskHands.forEach((im) => (im.onload = null));
       loadId++;
       video.removeEventListener("loadeddata", onLoaded);
       removeEventListener("scroll", onScroll);
@@ -536,7 +469,7 @@ function Index() {
   }
 
   return (
-    <div className="jc" data-theme={theme}>
+    <div className="jc">
       <section className="scrub" ref={trackRef}>
         <div className="stage">
           <div className="film">
@@ -621,7 +554,6 @@ function Index() {
               </nav>
 
               <canvas ref={frontRef} className="hand" aria-hidden="true" />
-              <canvas ref={deskHandRef} className="handd" aria-hidden="true" />
 
               <div className="handle" aria-hidden="true">
                 @joao_cronemberger
@@ -647,38 +579,6 @@ function Index() {
               </footer>
             </div>
           </div>
-
-          {/* Theme switch: white sun = light, neon eclipse = dark. */}
-          <button
-            type="button"
-            className="tgl"
-            role="switch"
-            aria-checked={theme === "dark"}
-            aria-label="Modo escuro"
-            onClick={(e) => {
-              const next: Theme = theme === "dark" ? "light" : "dark";
-              setTheme(next);
-              try {
-                localStorage.setItem(THEME_KEY, next);
-              } catch {
-                /* private mode: the choice just isn't remembered */
-              }
-              const b = e.currentTarget;
-              if (next === "dark") {
-                b.classList.remove("flash");
-                void b.offsetWidth;
-                b.classList.add("flash");
-              }
-            }}
-          >
-            <span className="bloom" />
-            <span className="liquid" />
-            <span className="burst" />
-            <span className="knob">
-              <span className="corona" />
-              <span className="disc" />
-            </span>
-          </button>
 
           <div className="hint" ref={hintRef} aria-hidden="true">
             <span>Role</span>
