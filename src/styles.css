@@ -182,6 +182,7 @@ html:has(.jc),body:has(.jc){background:#0e0d0b}
 .jc .avatar{display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:fill;background:var(--canvas);pointer-events:none}
 .jc .seq{position:absolute;inset:0;width:100%;height:100%;display:block;background:var(--canvas);pointer-events:none}
 .jc .hand{position:absolute;left:50%;top:27%;width:30%;height:35%;pointer-events:none}
+.jc .handd{display:none}
 .jc .panel{display:none}
 .jc .ui{position:absolute;inset:0}
 
@@ -310,21 +311,18 @@ html:has(.jc),body:has(.jc){background:#0e0d0b}
 @keyframes jc-tgl-hue{to{filter:blur(11px) saturate(1.4) hue-rotate(360deg)}}
 @keyframes jc-tgl-burst{0%{opacity:.95;transform:scale(.4)}100%{opacity:0;transform:scale(2.6)}}
 
-/* ---- Light theme: cream/gold interface; the footage stays as it is ---- */
-html:has(.jc[data-theme="light"]),body:has(.jc[data-theme="light"]){background:#efe4cc}
-.jc[data-theme="light"]{--canvas:#efe4cc;--panel:#f1e6cd;--panel-2:#fbf5e8;--gold:#a87b26;--gold-hover:#c9962f;--gold-muted:rgba(150,110,40,.35);--text-primary:#2a2116;--text-secondary:#6b5a3e}
+/* ---- Light theme: only the link buttons turn cream; page and footage stay dark ---- */
+.jc[data-theme="light"] .card,.jc[data-theme="light"] .insta a{--panel:#f1e6cd;--panel-2:#fbf5e8;--gold:#a87b26;--gold-hover:#c9962f;--text-primary:#2a2116;--text-secondary:#6b5a3e}
 .jc[data-theme="light"] .card .txt strong{color:#2a2116}
-.jc[data-theme="light"] .card{box-shadow:0 6px 18px -10px rgba(60,40,10,.5),0 0 calc(10px + var(--hl)*34px) calc(-6px + var(--hl)*4px) rgba(227,189,106,calc(.25 + var(--hl)*.5))}
-.jc[data-theme="light"] .head h1,.jc[data-theme="light"] .kicker{text-shadow:none}
+.jc[data-theme="light"] .card .num{color:#a87b26}
+.jc[data-theme="light"] .card{box-shadow:0 6px 18px -10px rgba(0,0,0,.6),0 0 calc(10px + var(--hl)*34px) calc(-6px + var(--hl)*4px) rgba(227,189,106,calc(.25 + var(--hl)*.5))}
+.jc[data-theme="light"] .insta a{background:rgba(251,245,232,.94);color:#2a2116}
 @media not all and (min-aspect-ratio:1/1) and (min-width:740px) and (min-height:560px){
-  .jc[data-theme="light"] .insta a{background:rgba(251,245,232,.92)}
-  /* These sit on the dark footage, so they keep their light-on-dark colours. */
-  .jc[data-theme="light"] .handle{color:#c9a24b}
-  .jc[data-theme="light"] .label{color:#d9cdb2}
-  .jc[data-theme="light"] .label::after{background:linear-gradient(#c9a24b,transparent)}
-  .jc[data-theme="light"] footer p{color:#ddd1b6}
-  .jc[data-theme="light"] .hint span{color:#f4efe4}
-  .jc[data-theme="light"] .cover .first{color:#f4efe4}
+  .jc[data-theme="light"] .insta a{border-color:#dc2743}
+}
+@media (min-aspect-ratio:1/1) and (min-width:740px) and (min-height:560px){
+  /* desktop link is an underlined label, so give it a pill only in light mode */
+  .jc[data-theme="light"] .insta a{border:1px solid rgba(168,123,38,.6);border-radius:999px;padding:8px 16px}
 }
 
 /* ---- Desktop / landscape: the whole 16:9 scene, real UI laid over the video's cards ---- */
@@ -367,10 +365,9 @@ html:has(.jc[data-theme="light"]),body:has(.jc[data-theme="light"]){background:#
   .jc footer p{font-size:max(9px,.55cqw);letter-spacing:.26em}
   .jc .hint{top:auto;bottom:5vh;right:3vw}
   .jc .tgl{top:22px;right:24px}
-  .jc[data-theme="light"] .panel{background:
-    radial-gradient(60% 45% at 0% 45%,rgba(255,240,205,.35),transparent 70%),
-    linear-gradient(to right,rgba(239,228,204,0) 0%,rgba(239,228,204,.92) 9%,#efe4cc 14%)}
-  .jc[data-theme="light"] .hint span{text-shadow:none}
+  /* His hand, redrawn above the cards; once it is showing the cards drop their faded left edge. */
+  .jc .handd{display:block;position:absolute;left:30%;top:18%;width:22%;height:62%;pointer-events:none}
+  .jc .film.handed .card{-webkit-mask-image:none;mask-image:none}
 }
 
 @media(prefers-reduced-motion:reduce){
