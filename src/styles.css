@@ -316,7 +316,11 @@ html:has(.jc),body:has(.jc){background:#0e0d0b}
 @media not all and (min-aspect-ratio:1/1) and (min-width:740px) and (min-height:560px){
   html:has(.jc[data-theme="light"]),body:has(.jc[data-theme="light"]){background:#e8d5bd}
   .jc[data-theme="light"]{--canvas:#e8d5bd;--gold:#9a6f1e;--gold-hover:#b98a2c;--gold-muted:rgba(150,110,40,.4);--text-primary:#2a2116;--text-secondary:#5f4f37}
-  .jc[data-theme="light"] .card{background:none;border-color:transparent;box-shadow:none;transform:none}
+  /* Match the cards drawn in the light footage (x 58.3–93.6%). */
+  .jc[data-theme="light"] .card{width:35.3%;padding:0 1.6cqw 0 2.6cqw;background:none;border-color:transparent;box-shadow:none;transform:none}
+  .jc[data-theme="light"] .card .txt strong{font-size:max(12px,3.7cqw)}
+  .jc[data-theme="light"] .card .txt span{font-size:max(9.5px,2.5cqw)}
+  .jc[data-theme="light"] .insta{width:35.3%}
   .jc[data-theme="light"] .card::after{display:none}
   .jc[data-theme="light"] .card .txt strong{color:#2a2116}
   .jc[data-theme="light"] .cover .first{color:#2a2116}
