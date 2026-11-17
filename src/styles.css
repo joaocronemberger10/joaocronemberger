@@ -172,6 +172,20 @@ html:has(.jc),body:has(.jc){background:#050602;color:#f4efe4}
 .jc .scrub{height:480vh;height:480svh;position:relative}
 .jc .stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
 
+/* ---- Loading: the whole scene waits behind a small loader and fades in at once ---- */
+.jc .film,.jc .tgl{opacity:0;transition:opacity .9s ease}
+.jc:not(.ready) .hint{visibility:hidden}
+.jc.ready .film,.jc.ready .tgl{opacity:1}
+.jc:not(.ready) .card,.jc:not(.ready) .insta{animation-play-state:paused}
+.jc:not(.ready) .tgl{pointer-events:none}
+.jc .loader{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;pointer-events:none;transition:opacity .5s ease;z-index:30}
+.jc.ready .loader{opacity:0}
+.jc .loader-mark{font-family:var(--display);font-style:italic;font-weight:300;font-size:30px;letter-spacing:.06em;color:var(--gold);animation:jc-loader-pulse 1.6s ease-in-out infinite}
+.jc .loader-bar{width:72px;height:1px;background:var(--gold-muted);position:relative;overflow:hidden}
+.jc .loader-bar::after{content:"";position:absolute;inset:0;width:40%;background:var(--gold-hover);animation:jc-loader-slide 1.1s ease-in-out infinite}
+@keyframes jc-loader-pulse{0%,100%{opacity:.45}50%{opacity:1}}
+@keyframes jc-loader-slide{from{transform:translateX(-110%)}to{transform:translateX(260%)}}
+
 /* ---- Mobile / portrait (default): the whole 9:16 scene, real UI laid over the video's cards ---- */
 html:has(.jc),body:has(.jc){background:#0e0d0b}
 .jc{--canvas:#0e0d0b}
@@ -269,7 +283,8 @@ html:has(.jc),body:has(.jc){background:#0e0d0b}
   .jc .label{display:block;position:absolute;left:52%;width:46%;top:25.6%;white-space:nowrap;text-align:center;font-family:var(--display);font-style:italic;font-weight:300;font-size:max(11px,3.1cqw);color:var(--text-secondary)}
   .jc .label::after{content:"";display:block;width:1px;height:2.4cqw;margin:1.2cqw auto 0;background:linear-gradient(var(--gold),transparent)}
   .jc .insta{top:60.6%;left:58.3%;width:37.8%}
-  .jc .insta a{gap:2cqw;font-size:max(8px,2cqw);letter-spacing:.12em;color:var(--text-primary);border:1.5px solid #dc2743;border-radius:999px;padding:2.2cqw 3.6cqw;background:rgba(14,13,11,.6);transition:box-shadow .35s,color .35s}
+  .jc .insta a{gap:1.5cqw;font-size:max(7.5px,1.9cqw);letter-spacing:.08em;white-space:nowrap;color:var(--text-primary);border:1.5px solid #dc2743;border-radius:999px;padding:2.1cqw 2.6cqw;background:rgba(14,13,11,.6);transition:box-shadow .35s,color .35s}
+  .jc .insta svg{width:max(12px,3.2cqw);height:max(12px,3.2cqw);flex:none}
   .jc .insta a:hover{color:var(--text-primary);border-color:#dc2743;box-shadow:0 0 18px -4px rgba(220,39,67,.6)}
   /* On short screens the film overflows the viewport; keep the line inside what is visible. */
   .jc footer{top:auto;bottom:max(2.2%,calc((var(--fw)*16/9 - 100vh)/2 + 12px));bottom:max(2.2%,calc((var(--fw)*16/9 - 100svh)/2 + 12px));left:0;width:100%}
@@ -315,6 +330,9 @@ html:has(.jc),body:has(.jc){background:#0e0d0b}
 .jc[data-theme="light"] .tgl{background:#e7dac0;border-color:rgba(60,40,10,.18);box-shadow:inset 0 1px 3px rgba(60,40,10,.25)}
 @media not all and (min-aspect-ratio:1/1) and (min-width:740px) and (min-height:560px){
   html:has(.jc[data-theme="light"]),body:has(.jc[data-theme="light"]){background:#e8d5bd}
+  /* Saved light theme, before the page has hydrated: light loader from the first paint. */
+  html.jc-light:has(.jc:not(.ready)),html.jc-light:has(.jc:not(.ready)) body{background:#e8d5bd}
+  html.jc-light .jc:not(.ready){--canvas:#e8d5bd;--gold:#9a6f1e;--gold-hover:#b98a2c;--gold-muted:rgba(150,110,40,.4)}
   .jc[data-theme="light"]{--canvas:#e8d5bd;--gold:#9a6f1e;--gold-hover:#b98a2c;--gold-muted:rgba(150,110,40,.4);--text-primary:#2a2116;--text-secondary:#5f4f37}
   /* Match the cards drawn in the light footage (x 58.3–93.6%). */
   .jc[data-theme="light"] .card{width:35.3%;padding:0 1.6cqw 0 2.6cqw;background:none;border-color:transparent;box-shadow:none;transform:none}
@@ -374,6 +392,7 @@ html:has(.jc),body:has(.jc){background:#0e0d0b}
 }
 
 @media(prefers-reduced-motion:reduce){
+  .jc .loader-mark,.jc .loader-bar::after{animation:none}
   .jc .cover{--lit:1!important}
   .jc .scrub{height:100vh;height:100svh}
   .jc .hint{display:none}

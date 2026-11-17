@@ -28,6 +28,12 @@ export const Route = createFileRoute("/")({
     links: [{ rel: "canonical", href: "https://joaocronemberger.app/" }],
     scripts: [
       {
+        // Runs before first paint so a visitor who chose the light theme
+        // doesn't see the dark loader flash first.
+        children:
+          "try{if(localStorage.getItem('jc-theme')==='light')document.documentElement.classList.add('jc-light')}catch(e){}",
+      },
+      {
         type: "application/ld+json",
         children: JSON.stringify({
           "@context": "https://schema.org",
@@ -170,6 +176,9 @@ function Index() {
   // What the switch shows: it answers the tap at once, while the page itself
   // changes theme only when the new footage is ready.
   const [wanted, setWanted] = useState<Theme>("dark");
+  // The scene stays behind a loader until the first image of the avatar can be
+  // shown, so the page comes in as a whole instead of piece by piece.
+  const [ready, setReady] = useState(false);
 
   // The saved choice is only readable in the browser; the server renders dark.
   useLayoutEffect(() => {
@@ -321,6 +330,7 @@ function Index() {
           l.drawn = i;
         } else l.drawn = -1;
       }
+      if (layers.every((l) => l.drawn === i)) setReady(true);
 
       const [r0, r1] = FRAMES.reveal;
       const glow = Number(ease(clamp((t - r0) / (r1 - r0), 0, 1)).toFixed(3));
@@ -342,6 +352,9 @@ function Index() {
       const webm = video!.canPlayType('video/webm; codecs="vp9"') !== "";
       const src = m.src + (webm ? ".webm" : ".mp4");
       video!.poster = m.poster;
+      const poster = new Image();
+      poster.onload = () => id === loadId && setReady(true);
+      poster.src = m.poster;
       if (reduce.matches) {
         video!.removeAttribute("src");
         video!.load();
@@ -520,6 +533,8 @@ function Index() {
     const onResize = () => usingFrames() && drawFrame(shown, true);
     addEventListener("resize", onResize);
     video.addEventListener("loadeddata", onLoaded);
+    // Never leave the page behind the loader if an image fails or is very slow.
+    const failsafe = setTimeout(() => setReady(true), 6000);
     addEventListener("scroll", onScroll, { passive: true });
 
     desktop.addEventListener("change", start);
@@ -528,6 +543,7 @@ function Index() {
 
     return () => {
       cancelAnimationFrame(raf);
+      clearTimeout(failsafe);
       loadId++;
       video.removeEventListener("loadeddata", onLoaded);
       removeEventListener("scroll", onScroll);
@@ -550,7 +566,7 @@ function Index() {
   }
 
   return (
-    <div className="jc" data-theme={theme}>
+    <div className={ready ? "jc ready" : "jc"} data-theme={theme}>
       <main className="scrub" ref={trackRef}>
         <div className="stage">
           <div className="film">
@@ -663,6 +679,11 @@ function Index() {
                 <p>© 2026 · Feito com café e IA</p>
               </footer>
             </div>
+          </div>
+
+          <div className="loader" aria-hidden="true">
+            <span className="loader-mark">JC</span>
+            <span className="loader-bar" />
           </div>
 
           {/* Theme switch (mobile): white sun = light, neon eclipse = dark. */}
