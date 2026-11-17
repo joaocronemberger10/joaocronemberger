@@ -207,8 +207,9 @@ html:has(.jc),body:has(.jc){background:#0e0d0b}
 .jc .head h1 em{font-style:italic;color:var(--gold);font-weight:400}
 .jc .head .sub{font-family:var(--display);font-style:italic;font-weight:300;color:var(--text-secondary);font-size:max(11px,3.2cqw);margin-top:1cqw}
 
-/* Same geometry in both themes: the cards drawn in both footages (x 58.3–93.6%). */
-.jc .card{--hl:0;position:absolute;left:58.3%;width:35.3%;height:8.35%;display:flex;align-items:center;justify-content:center;padding:0 1.6cqw 0 2.6cqw;overflow:hidden;cursor:pointer;
+/* Same geometry in both themes. The page's cards are opaque and a little longer than
+   the cards drawn in the footage (x 58.3–93.6%), which they cover. */
+.jc .card{--hl:0;position:absolute;left:58.3%;width:37.8%;height:8.25%;display:flex;align-items:center;justify-content:center;padding:0 2cqw 0 3.4cqw;overflow:hidden;cursor:pointer;
   background:linear-gradient(160deg,var(--panel-2),var(--panel));
   border:1px solid color-mix(in srgb,var(--gold-hover) calc(var(--hl)*100%),rgba(201,162,75,.62));
   border-radius:max(4px,1.2cqw);
@@ -216,9 +217,9 @@ html:has(.jc),body:has(.jc){background:#0e0d0b}
   transform:scale(calc(1 - var(--hl)*.012));
   animation:jc-rise .8s cubic-bezier(.2,.8,.2,1) both;
   -webkit-tap-highlight-color:transparent;outline:none}
-.jc .card-1{top:30.95%}
-.jc .card-2{top:40.65%}
-.jc .card-3{top:50.2%}
+.jc .card-1{top:31.1%}
+.jc .card-2{top:40.75%}
+.jc .card-3{top:50.15%}
 .jc .card:focus-visible{outline:2px solid var(--gold-hover);outline-offset:3px}
 /* Ember border sweep (kept from the previous design). */
 .jc .card::before{content:"";position:absolute;inset:0;padding:1.5px;border-radius:inherit;background:conic-gradient(from var(--jc-ember),transparent 0deg,transparent 270deg,var(--ember-muted,var(--gold-muted)) 314deg,var(--ember-hi,var(--gold-hover)) 336deg,var(--ember,var(--gold)) 348deg,var(--ember-hi,var(--gold-hover)) 359deg,transparent 360deg);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:jc-ember-spin 3.6s linear infinite;pointer-events:none}
@@ -284,7 +285,7 @@ html:has(.jc),body:has(.jc){background:#0e0d0b}
   .jc .handle{display:block;position:absolute;left:3.2%;top:50%;transform:translateY(-50%) rotate(180deg);writing-mode:vertical-rl;font-family:var(--mono);font-size:max(8.5px,2.3cqw);letter-spacing:.38em;text-transform:uppercase;color:var(--gold);opacity:.9}
   .jc .label{display:block;position:absolute;left:52%;width:46%;top:25.6%;white-space:nowrap;text-align:center;font-family:var(--display);font-style:italic;font-weight:300;font-size:max(11px,3.1cqw);color:var(--text-secondary)}
   .jc .label::after{content:"";display:block;width:1px;height:2.4cqw;margin:1.2cqw auto 0;background:linear-gradient(var(--gold),transparent)}
-  .jc .insta{top:60.6%;left:58.3%;width:35.3%}
+  .jc .insta{top:60.6%;left:58.3%;width:37.8%}
   .jc .insta a{gap:1.5cqw;font-size:max(7.5px,1.9cqw);letter-spacing:.08em;white-space:nowrap;color:var(--text-primary);border:1.5px solid #dc2743;border-radius:999px;padding:2.1cqw 2.6cqw;background:rgba(14,13,11,.6);transition:box-shadow .35s,color .35s}
   .jc .insta svg{width:max(12px,3.2cqw);height:max(12px,3.2cqw);flex:none}
   .jc .insta a:hover{color:var(--text-primary);border-color:#dc2743;box-shadow:0 0 18px -4px rgba(220,39,67,.6)}
@@ -329,9 +330,8 @@ html:has(.jc),body:has(.jc){background:#0e0d0b}
   html.jc-light:has(.jc:not(.ready)),html.jc-light:has(.jc:not(.ready)) body{background:#e8d5bd}
   html.jc-light .jc:not(.ready){--canvas:#e8d5bd;--gold:#9a6f1e;--gold-hover:#b98a2c;--gold-muted:rgba(150,110,40,.4)}
   .jc[data-theme="light"]{--canvas:#e8d5bd;--gold:#9a6f1e;--gold-hover:#b98a2c;--gold-muted:rgba(150,110,40,.4);--text-primary:#2a2116;--text-secondary:#5f4f37}
-  /* Match the cards drawn in the light footage (x 58.3–93.6%). */
-  .jc[data-theme="light"] .card{background:none;border-color:transparent;box-shadow:none;transform:none}
-  .jc[data-theme="light"] .card::after{display:none}
+  /* Ivory cards over the footage's own cards; the gold "selected" glow comes from the page. */
+  .jc[data-theme="light"] .card{--panel:#f1e6cd;--panel-2:#fbf5e8;box-shadow:0 6px 16px -10px rgba(60,40,10,.45),0 0 calc(10px + var(--hl)*34px) calc(-6px + var(--hl)*4px) rgba(227,189,106,calc(.25 + var(--hl)*.5))}
   .jc[data-theme="light"] .card .txt strong{color:#2a2116}
   .jc[data-theme="light"] .cover .first{color:#2a2116}
   .jc[data-theme="light"] .cover .last{color:rgba(154,111,30,.42);filter:drop-shadow(0 4px 10px rgba(90,60,10,.18))}
@@ -346,8 +346,10 @@ html:has(.jc),body:has(.jc){background:#0e0d0b}
   html:has(.jc),body:has(.jc){background:#050602}
   .jc .scrub{height:320vh;height:320svh}
   .jc .avatar{display:block}
-  .jc .avatar-light,.jc[data-theme="light"] .avatar:not(.avatar-light){display:none}
-  .jc[data-theme="light"] .avatar-light{display:block}
+  /* Both theme videos stay rendered (a display:none video may never decode its
+     frames); the light one sits on top and is only made visible in the light theme. */
+  .jc .avatar-light{opacity:0}
+  .jc[data-theme="light"] .avatar-light{opacity:1}
   .jc .seq,.jc .hand{display:none}
   .jc{--canvas:#050602}
   .jc .film{--fw:min(177.78vh,135vw);--fw:min(177.78svh,135vw);aspect-ratio:16/9;left:calc(50% - var(--fw)*.52);transform:translateY(-50%)}
