@@ -346,9 +346,10 @@ html:has(.jc),body:has(.jc){background:#0e0d0b}
 /* ---- Desktop / landscape: the whole 16:9 scene, real UI laid over the video's cards ---- */
 @media (min-aspect-ratio:1/1) and (min-width:740px) and (min-height:560px){
   html:has(.jc),body:has(.jc){background:#050602}
-  .jc .tgl{display:none}
   .jc .scrub{height:320vh;height:320svh}
   .jc .avatar{display:block}
+  .jc .avatar-light,.jc[data-theme="light"] .avatar:not(.avatar-light){display:none}
+  .jc[data-theme="light"] .avatar-light{display:block}
   .jc .seq,.jc .hand{display:none}
   .jc{--canvas:#050602}
   .jc .film{--fw:min(177.78vh,135vw);--fw:min(177.78svh,135vw);aspect-ratio:16/9;left:calc(50% - var(--fw)*.52);transform:translateY(-50%)}
@@ -383,6 +384,23 @@ html:has(.jc),body:has(.jc){background:#0e0d0b}
   .jc footer .mark{font-size:max(15px,1.2cqw);margin-bottom:.5cqw}
   .jc footer p{font-size:max(9px,.55cqw);letter-spacing:.26em}
   .jc .hint{top:auto;bottom:5vh;right:3vw}
+  .jc .tgl{top:22px;right:24px}
+  /* Light theme: a light-studio edit of the footage with no UI baked in and blank
+     ivory cards in the same places; the page writes the text over them. */
+  html:has(.jc[data-theme="light"]),body:has(.jc[data-theme="light"]){background:#e9dccb}
+  .jc[data-theme="light"]{--canvas:#e9dccb;--gold:#9a6f1e;--gold-hover:#b98a2c;--gold-muted:rgba(150,110,40,.4);--text-primary:#2a2116;--text-secondary:#5f4f37}
+  .jc[data-theme="light"] .panel{display:none}
+  .jc[data-theme="light"] .card{top:auto;height:14.3%;background:none;border-color:transparent;box-shadow:none;transform:none;-webkit-mask-image:none;mask-image:none}
+  .jc[data-theme="light"] .card-1{top:25.8%}
+  .jc[data-theme="light"] .card-2{top:42.6%}
+  .jc[data-theme="light"] .card-3{top:59.4%}
+  .jc[data-theme="light"] .card::after{display:none}
+  .jc[data-theme="light"] .card .txt strong{color:#2a2116}
+  .jc[data-theme="light"] .head h1,.jc[data-theme="light"] .kicker{text-shadow:none}
+  .jc[data-theme="light"] .head h1{color:#2a2116}
+  .jc[data-theme="light"] footer .mark{color:#2a2116}
+  .jc[data-theme="light"] footer p{color:#5f4f37;opacity:.85}
+  .jc[data-theme="light"] .insta a{color:#3d3121}
 }
 
 @media(prefers-reduced-motion:reduce){

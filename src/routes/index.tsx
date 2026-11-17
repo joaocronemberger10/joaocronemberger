@@ -84,6 +84,16 @@ const MEDIA = {
       { seg: [7.1, 10], glow: [7.7, 7.88, 8.08, 8.6] },
     ] as Cue[],
   },
+  // Light-studio edit of the desktop footage.
+  desktopLight: {
+    src: "/media/joao-links-desktop-light",
+    poster: "/media/joao-links-desktop-light.jpg",
+    cues: [
+      { seg: [3.0, 5.0], glow: [3.45, 3.7, 3.9, 4.35] },
+      { seg: [5.2, 7.6], glow: [6.05, 6.35, 6.5, 6.9] },
+      { seg: [7.8, 9.65], glow: [8.65, 8.95, 9.1, 9.5] },
+    ] as Cue[],
+  },
   // Light-studio edit of the mobile footage: same gestures, slightly shorter.
   mobileLight: {
     cues: [
@@ -162,6 +172,7 @@ type Play = { end: number; navAt: number; href: string };
 function Index() {
   const trackRef = useRef<HTMLElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const videoLightRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const frontRef = useRef<HTMLCanvasElement | null>(null);
   const headRef = useRef<HTMLCanvasElement | null>(null);
@@ -188,12 +199,19 @@ function Index() {
 
   useEffect(() => {
     const track = trackRef.current;
-    const video = videoRef.current;
+    const videoDark = videoRef.current;
+    const videoLight = videoLightRef.current;
     const hint = hintRef.current;
     const canvas = canvasRef.current;
     const cover = coverRef.current;
     const ctx = canvas?.getContext("2d");
-    if (!track || !video || !hint || !canvas || !cover || !ctx) return;
+    if (!track || !videoDark || !videoLight || !hint || !canvas || !cover || !ctx) return;
+    // Desktop: one <video> per theme, stacked; `video` is the one being shown.
+    const videos: Record<Theme, HTMLVideoElement> = { dark: videoDark, light: videoLight };
+    const desktopMedia = { dark: MEDIA.desktop, light: MEDIA.desktopLight };
+    const loadedVideo: Partial<Record<Theme, number>> = {};
+    const objectUrls: string[] = [];
+    let video = videos[storedTheme()];
 
     // Cutout layers drawn above the page UI, frame-locked to the sequence.
     type Layer = {
@@ -213,7 +231,6 @@ function Index() {
 
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
     const desktop = matchMedia(DESKTOP_MQ);
-    let objectUrl: string | null = null;
     let loadId = 0;
     // Each theme's frames are kept once loaded, so switching back is instant.
     type FrameSet = { frames: HTMLImageElement[]; cuts: HTMLImageElement[][] };
@@ -337,29 +354,24 @@ function Index() {
       if (glow !== lit) cover!.style.setProperty("--lit", String((lit = glow)));
     }
 
-    function load() {
-      const m = desktop.matches ? MEDIA.desktop : null;
-      cues = m ? m.cues : seq.cues;
-      const id = ++loadId;
-      if (!m) {
-        video!.removeAttribute("src");
-        video!.removeAttribute("poster");
-        video!.load();
-        drawn = -1;
-        loadSet(themeNow, frameAt(shown));
-        return;
-      }
-      const webm = video!.canPlayType('video/webm; codecs="vp9"') !== "";
+    // Loads a theme's desktop video (once per load generation).
+    function loadVideo(theme: Theme) {
+      if (loadedVideo[theme] === loadId) return;
+      loadedVideo[theme] = loadId;
+      const id = loadId;
+      const m = desktopMedia[theme];
+      const v = videos[theme];
+      const webm = v.canPlayType('video/webm; codecs="vp9"') !== "";
       const src = m.src + (webm ? ".webm" : ".mp4");
-      video!.poster = m.poster;
+      v.poster = m.poster;
       const poster = new Image();
-      poster.onload = () => id === loadId && setReady(true);
+      poster.onload = () => {
+        if (id !== loadId) return;
+        if (theme === themeNow) setReady(true);
+        else if (reduce.matches) tryVideoSwitch();
+      };
       poster.src = m.poster;
-      if (reduce.matches) {
-        video!.removeAttribute("src");
-        video!.load();
-        return;
-      }
+      if (reduce.matches) return;
       // Fully buffered blob = reliable frame-accurate seeking while scrubbing.
       fetch(src)
         .then((r) => (r.ok ? r.blob() : Promise.reject(r.status)))
@@ -367,11 +379,52 @@ function Index() {
         .catch(() => src)
         .then((url) => {
           if (id !== loadId) return;
-          if (objectUrl) URL.revokeObjectURL(objectUrl);
-          objectUrl = url.startsWith("blob:") ? url : null;
-          video!.src = url;
-          video!.load();
+          if (url.startsWith("blob:")) objectUrls.push(url);
+          v.src = url;
+          v.load();
         });
+    }
+
+    function load() {
+      ++loadId;
+      pending = null;
+      if (!desktop.matches) {
+        cues = seq.cues;
+        for (const v of Object.values(videos)) {
+          v.removeAttribute("src");
+          v.removeAttribute("poster");
+          v.load();
+        }
+        drawn = -1;
+        loadSet(themeNow, frameAt(shown));
+        return;
+      }
+      video = videos[themeNow];
+      cues = desktopMedia[themeNow].cues;
+      loadVideo(themeNow);
+    }
+
+    // Desktop theme change: show the other video only once it is loaded and
+    // parked on the frame the visitor is looking at.
+    function tryVideoSwitch() {
+      if (!pending) return;
+      const v = videos[pending];
+      if (!reduce.matches) {
+        if (v.readyState < 2 || v.seeking) return;
+        const at = play ? video.currentTime : shown;
+        if (Math.abs(v.currentTime - at) > 0.03) {
+          v.currentTime = at;
+          return;
+        }
+      }
+      if (play) stopPlay();
+      video.pause();
+      themeNow = pending;
+      pending = null;
+      video = v;
+      seq = SEQUENCES[themeNow];
+      cues = desktopMedia[themeNow].cues;
+      flushSync(() => setTheme(themeNow));
     }
 
     const DUR = 10;
@@ -415,15 +468,15 @@ function Index() {
         shown = target = playT;
         return;
       }
-      video!.pause();
-      shown = target = video!.currentTime;
+      video.pause();
+      shown = target = video.currentTime;
     }
 
     playRef.current = (link, navHref = "") => {
       const cue = cues[link];
       if (!cue) return;
       const { seg } = cue;
-      const canPlay = usingFrames() ? drawn >= 0 : video!.readyState >= 2;
+      const canPlay = usingFrames() ? drawn >= 0 : video.readyState >= 2;
       if (reduce.matches || !canPlay) {
         if (navHref) location.assign(navHref);
         return;
@@ -435,8 +488,8 @@ function Index() {
         playT = seg[0];
         return;
       }
-      video!.currentTime = seg[0];
-      video!.play().catch(() => {
+      video.currentTime = seg[0];
+      video.play().catch(() => {
         play = null;
         if (navHref) location.assign(navHref);
       });
@@ -454,13 +507,13 @@ function Index() {
           playT = Math.min(play.end, playT + dt / 1000);
           drawFrame(playT);
         }
-        now = seq ? playT : video!.currentTime;
+        now = seq ? playT : video.currentTime;
         if (play.href && now >= play.navAt) {
           const href = play.href;
           play.href = "";
           location.assign(href);
         }
-        if (now >= play.end || (!seq && video!.ended)) stopPlay();
+        if (now >= play.end || (!seq && video.ended)) stopPlay();
       } else if (usingFrames()) {
         // Exponential glide toward the scroll target (as on studiouix.com).
         shown += (target - shown) * (1 - Math.exp(-dt / 140));
@@ -472,15 +525,12 @@ function Index() {
         shown += (target - shown) * k;
         if (Math.abs(target - shown) < 0.002) shown = target;
         now = shown;
-        if (
-          video!.readyState >= 2 &&
-          !video!.seeking &&
-          Math.abs(video!.currentTime - shown) > 0.03
-        )
-          video!.currentTime = shown;
+        if (video.readyState >= 2 && !video.seeking && Math.abs(video.currentTime - shown) > 0.03)
+          video.currentTime = shown;
       }
 
-      trySwitch();
+      if (usingFrames()) trySwitch();
+      else tryVideoSwitch();
 
       cues.forEach((c, i) => {
         const g = envelope(now, c.glow);
@@ -490,13 +540,13 @@ function Index() {
       });
     }
 
-    function onLoaded() {
+    function onLoaded(e: Event) {
       // iOS only paints seeked frames after the video has played once.
-      video!
-        .play()
+      const v = e.currentTarget as HTMLVideoElement;
+      v.play()
         .then(() => {
-          video!.pause();
-          video!.currentTime = shown;
+          v.pause();
+          v.currentTime = shown;
         })
         .catch(() => {});
     }
@@ -515,24 +565,21 @@ function Index() {
     }
 
     themeRef.current = (next) => {
-      if (next === themeNow || desktop.matches) {
-        pending = null;
-        if (next !== themeNow) {
-          themeNow = next;
-          seq = SEQUENCES[next];
-          setTheme(next);
-        }
-        return;
+      pending = next === themeNow ? null : next;
+      if (!pending) return;
+      if (desktop.matches) {
+        loadVideo(next);
+        tryVideoSwitch();
+      } else {
+        loadSet(next, clamp(Math.round(shown * FRAMES.fps), 0, SEQUENCES[next].count - 1));
+        trySwitch();
       }
-      pending = next;
-      loadSet(next, clamp(Math.round(shown * FRAMES.fps), 0, SEQUENCES[next].count - 1));
-      trySwitch();
     };
 
     const onMotion = () => location.reload();
     const onResize = () => usingFrames() && drawFrame(shown, true);
     addEventListener("resize", onResize);
-    video.addEventListener("loadeddata", onLoaded);
+    for (const v of Object.values(videos)) v.addEventListener("loadeddata", onLoaded);
     // Never leave the page behind the loader if an image fails or is very slow.
     const failsafe = setTimeout(() => setReady(true), 6000);
     addEventListener("scroll", onScroll, { passive: true });
@@ -545,13 +592,13 @@ function Index() {
       cancelAnimationFrame(raf);
       clearTimeout(failsafe);
       loadId++;
-      video.removeEventListener("loadeddata", onLoaded);
+      for (const v of Object.values(videos)) v.removeEventListener("loadeddata", onLoaded);
       removeEventListener("scroll", onScroll);
       removeEventListener("resize", onResize);
       unload();
       desktop.removeEventListener("change", start);
       reduce.removeEventListener("change", onMotion);
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      objectUrls.forEach((u) => URL.revokeObjectURL(u));
     };
   }, []);
 
@@ -573,6 +620,16 @@ function Index() {
             <video
               ref={videoRef}
               className="avatar"
+              muted
+              playsInline
+              preload="auto"
+              disablePictureInPicture
+              aria-hidden="true"
+              tabIndex={-1}
+            />
+            <video
+              ref={videoLightRef}
+              className="avatar avatar-light"
               muted
               playsInline
               preload="auto"
