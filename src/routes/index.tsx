@@ -686,7 +686,7 @@ function Index() {
             <span className="loader-bar" />
           </div>
 
-          {/* Theme switch (mobile): white sun = light, neon eclipse = dark. */}
+          {/* Theme switch (mobile): sun = light, crescent moon = dark. */}
           <button
             type="button"
             className="tgl"
@@ -702,21 +702,9 @@ function Index() {
               } catch {
                 /* private mode: the choice just isn't remembered */
               }
-              const b = e.currentTarget;
-              if (next === "dark") {
-                b.classList.remove("flash");
-                void b.offsetWidth;
-                b.classList.add("flash");
-              }
             }}
           >
-            <span className="bloom" />
-            <span className="liquid" />
-            <span className="burst" />
-            <span className="knob">
-              <span className="corona" />
-              <span className="disc" />
-            </span>
+            <span className="knob" />
           </button>
 
           <div className="hint" ref={hintRef} aria-hidden="true">
