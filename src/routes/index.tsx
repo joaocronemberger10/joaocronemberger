@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { flushSync } from "react-dom";
 
 export const Route = createFileRoute("/")({
@@ -179,7 +179,8 @@ function Index() {
   const coverRef = useRef<HTMLDivElement | null>(null);
   const hintRef = useRef<HTMLDivElement | null>(null);
   const cardRefs = useRef<(HTMLElement | null)[]>([]);
-  const playRef = useRef<(link: number) => void>(() => {});
+  const playRef = useRef<(link: number) => number>(() => 0);
+  const navTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const pointerType = useRef("mouse");
   const hoverTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const themeRef = useRef<(theme: Theme) => void>(() => {});
@@ -474,23 +475,32 @@ function Index() {
       shown = target = video.currentTime;
     }
 
+    // Plays the link's gesture and returns how many ms are left until his
+    // finger touches the card (0 when it already has, or can't play).
     playRef.current = (link) => {
       const cue = cues[link];
-      if (!cue) return;
+      if (!cue) return 0;
       const { seg } = cue;
+      const touch = cue.glow[1];
       const canPlay = usingFrames() ? drawn >= 0 : video.readyState >= 2;
-      if (reduce.matches || !canPlay) return;
+      if (reduce.matches || !canPlay) return 0;
       // Already performing this gesture (e.g. the pointer re-entered the card).
-      if (play && play.end === seg[1]) return;
+      if (play && play.end === seg[1]) {
+        const now = usingFrames() ? playT : video.currentTime;
+        return Math.max(0, touch - now) * 1000;
+      }
+      // Resting at the end of this gesture: the touch was just seen.
+      if (!play && Math.abs(shown - seg[1]) < 0.05) return 0;
       play = { end: seg[1] };
       if (usingFrames()) {
         playT = seg[0];
-        return;
+        return (touch - seg[0]) * 1000;
       }
       video.currentTime = seg[0];
       video.play().catch(() => {
         play = null;
       });
+      return (touch - seg[0]) * 1000;
     };
 
     function tick(t: number) {
@@ -599,8 +609,25 @@ function Index() {
   // On touch there is no hover: the tap plays the gesture while the link opens
   // in a new tab right away. Opening it later from script made Safari treat the
   // visit as a redirect, so "back" skipped this page.
-  function onCardClick(i: number) {
-    if (pointerType.current === "touch") playRef.current(i);
+  // With a mouse the link opens once his finger touches the card. The new tab
+  // is opened within ~1.3 s of the click so browsers still count it as the
+  // user's click and don't block it.
+  function onCardClick(e: MouseEvent<HTMLAnchorElement>, i: number) {
+    if (pointerType.current === "touch") {
+      playRef.current(i);
+      return;
+    }
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    const wait = Math.min(playRef.current(i), 1300);
+    if (wait < 60) return;
+    e.preventDefault();
+    const href = e.currentTarget.href;
+    clearTimeout(navTimer.current);
+    navTimer.current = setTimeout(() => {
+      const w = window.open(href, "_blank");
+      if (w) w.opener = null;
+      else location.assign(href);
+    }, wait);
   }
 
   return (
@@ -673,7 +700,7 @@ function Index() {
                     onFocus={(e) => {
                       if (e.currentTarget.matches(":focus-visible")) playRef.current(i);
                     }}
-                    onClick={() => onCardClick(i)}
+                    onClick={(e) => onCardClick(e, i)}
                   >
                     <span className="num" aria-hidden="true">
                       {l.num}
