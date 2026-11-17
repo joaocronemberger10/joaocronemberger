@@ -686,7 +686,7 @@ function Index() {
             <span className="loader-bar" />
           </div>
 
-          {/* Theme switch (mobile): sun = light, crescent moon = dark. */}
+          {/* Theme switch: the moon is lit in the dark theme, engraved in the light one. */}
           <button
             type="button"
             className="tgl"
@@ -704,7 +704,12 @@ function Index() {
               }
             }}
           >
-            <span className="knob" />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                className="moon"
+                d="M20.5 14.6A8.6 8.6 0 0 1 9.4 3.5a8.6 8.6 0 1 0 11.1 11.1Z"
+              />
+            </svg>
           </button>
 
           <div className="hint" ref={hintRef} aria-hidden="true">
