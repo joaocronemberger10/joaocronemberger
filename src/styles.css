@@ -207,7 +207,8 @@ html:has(.jc),body:has(.jc){background:#0e0d0b}
 .jc .head h1 em{font-style:italic;color:var(--gold);font-weight:400}
 .jc .head .sub{font-family:var(--display);font-style:italic;font-weight:300;color:var(--text-secondary);font-size:max(11px,3.2cqw);margin-top:1cqw}
 
-.jc .card{--hl:0;position:absolute;left:58.3%;width:37.8%;height:8.25%;display:flex;align-items:center;justify-content:center;padding:0 2cqw 0 3.4cqw;overflow:hidden;cursor:pointer;
+/* Same geometry in both themes: the cards drawn in both footages (x 58.3–93.6%). */
+.jc .card{--hl:0;position:absolute;left:58.3%;width:35.3%;height:8.35%;display:flex;align-items:center;justify-content:center;padding:0 1.6cqw 0 2.6cqw;overflow:hidden;cursor:pointer;
   background:linear-gradient(160deg,var(--panel-2),var(--panel));
   border:1px solid color-mix(in srgb,var(--gold-hover) calc(var(--hl)*100%),rgba(201,162,75,.62));
   border-radius:max(4px,1.2cqw);
@@ -215,9 +216,9 @@ html:has(.jc),body:has(.jc){background:#0e0d0b}
   transform:scale(calc(1 - var(--hl)*.012));
   animation:jc-rise .8s cubic-bezier(.2,.8,.2,1) both;
   -webkit-tap-highlight-color:transparent;outline:none}
-.jc .card-1{top:31.1%}
-.jc .card-2{top:40.75%}
-.jc .card-3{top:50.15%}
+.jc .card-1{top:30.95%}
+.jc .card-2{top:40.65%}
+.jc .card-3{top:50.2%}
 .jc .card:focus-visible{outline:2px solid var(--gold-hover);outline-offset:3px}
 /* Ember border sweep (kept from the previous design). */
 .jc .card::before{content:"";position:absolute;inset:0;padding:1.5px;border-radius:inherit;background:conic-gradient(from var(--jc-ember),transparent 0deg,transparent 270deg,var(--ember-muted,var(--gold-muted)) 314deg,var(--ember-hi,var(--gold-hover)) 336deg,var(--ember,var(--gold)) 348deg,var(--ember-hi,var(--gold-hover)) 359deg,transparent 360deg);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:jc-ember-spin 3.6s linear infinite;pointer-events:none}
@@ -283,7 +284,7 @@ html:has(.jc),body:has(.jc){background:#0e0d0b}
   .jc .handle{display:block;position:absolute;left:3.2%;top:50%;transform:translateY(-50%) rotate(180deg);writing-mode:vertical-rl;font-family:var(--mono);font-size:max(8.5px,2.3cqw);letter-spacing:.38em;text-transform:uppercase;color:var(--gold);opacity:.9}
   .jc .label{display:block;position:absolute;left:52%;width:46%;top:25.6%;white-space:nowrap;text-align:center;font-family:var(--display);font-style:italic;font-weight:300;font-size:max(11px,3.1cqw);color:var(--text-secondary)}
   .jc .label::after{content:"";display:block;width:1px;height:2.4cqw;margin:1.2cqw auto 0;background:linear-gradient(var(--gold),transparent)}
-  .jc .insta{top:60.6%;left:58.3%;width:37.8%}
+  .jc .insta{top:60.6%;left:58.3%;width:35.3%}
   .jc .insta a{gap:1.5cqw;font-size:max(7.5px,1.9cqw);letter-spacing:.08em;white-space:nowrap;color:var(--text-primary);border:1.5px solid #dc2743;border-radius:999px;padding:2.1cqw 2.6cqw;background:rgba(14,13,11,.6);transition:box-shadow .35s,color .35s}
   .jc .insta svg{width:max(12px,3.2cqw);height:max(12px,3.2cqw);flex:none}
   .jc .insta a:hover{color:var(--text-primary);border-color:#dc2743;box-shadow:0 0 18px -4px rgba(220,39,67,.6)}
@@ -329,10 +330,7 @@ html:has(.jc),body:has(.jc){background:#0e0d0b}
   html.jc-light .jc:not(.ready){--canvas:#e8d5bd;--gold:#9a6f1e;--gold-hover:#b98a2c;--gold-muted:rgba(150,110,40,.4)}
   .jc[data-theme="light"]{--canvas:#e8d5bd;--gold:#9a6f1e;--gold-hover:#b98a2c;--gold-muted:rgba(150,110,40,.4);--text-primary:#2a2116;--text-secondary:#5f4f37}
   /* Match the cards drawn in the light footage (x 58.3–93.6%). */
-  .jc[data-theme="light"] .card{width:35.3%;padding:0 1.6cqw 0 2.6cqw;background:none;border-color:transparent;box-shadow:none;transform:none}
-  .jc[data-theme="light"] .card .txt strong{font-size:max(12px,3.7cqw)}
-  .jc[data-theme="light"] .card .txt span{font-size:max(9.5px,2.5cqw)}
-  .jc[data-theme="light"] .insta{width:35.3%}
+  .jc[data-theme="light"] .card{background:none;border-color:transparent;box-shadow:none;transform:none}
   .jc[data-theme="light"] .card::after{display:none}
   .jc[data-theme="light"] .card .txt strong{color:#2a2116}
   .jc[data-theme="light"] .cover .first{color:#2a2116}
@@ -366,6 +364,13 @@ html:has(.jc),body:has(.jc){background:#0e0d0b}
   .jc .head .sub{font-size:max(14px,1.15cqw);margin-top:.3cqw}
   .jc .card{left:38.6%;width:47.5%;height:14.1%;justify-content:flex-start;gap:1.3cqw;padding:0 2.2cqw 0 2cqw;border-radius:0;
     -webkit-mask-image:linear-gradient(to right,transparent 0,#000 3.4%);mask-image:linear-gradient(to right,transparent 0,#000 3.4%)}
+  /* His arm and hand cross the cards' left end in the footage: the border spark fades out
+     there so it never runs over him. Mask layers: fade ∩ (border box − content box). */
+  .jc .card::before{
+    -webkit-mask:linear-gradient(to right,transparent 9%,#000 15%),linear-gradient(#000 0 0),linear-gradient(#000 0 0) content-box;
+    -webkit-mask-composite:source-in,source-out;
+    mask:linear-gradient(to right,transparent 9%,#000 15%),linear-gradient(#000 0 0),linear-gradient(#000 0 0) content-box;
+    mask-composite:intersect,subtract}
   .jc .card-1{top:26.2%}
   .jc .card-2{top:43%}
   .jc .card-3{top:59.7%}
