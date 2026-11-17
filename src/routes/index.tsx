@@ -246,9 +246,56 @@ function Index() {
     let drawn = -1;
     let lit = -1;
 
+    // Frames still to fetch, per theme, and how many fetches are in flight.
+    // Only a few at a time: firing all ~720 images at once held back the
+    // first frame, the fonts and the scripts on phones.
+    const queues: Partial<Record<Theme, number[]>> = {};
+    const MAX_IN_FLIGHT = 8;
+    let inFlight = 0;
+    let stopped = false;
+
     function unload() {
+      stopped = true;
       for (const set of Object.values(sets))
-        [set.frames, ...set.cuts].forEach((imgs) => imgs.forEach((im) => (im.onload = null)));
+        [set.frames, ...set.cuts].forEach((imgs) =>
+          imgs.forEach((im) => (im.onload = im.onerror = null)),
+        );
+    }
+
+    // Fetches one frame and its cutouts; `done` runs once all have settled.
+    function loadFrame(theme: Theme, i: number, done: () => void, urgent = false) {
+      const set = sets[theme]!;
+      const { dir } = SEQUENCES[theme];
+      let left = 1 + layers.length;
+      const settle = () => --left === 0 && done();
+      const start = (im: HTMLImageElement, src: string, isFrame: boolean) => {
+        im.decoding = "async";
+        if (urgent) im.fetchPriority = "high";
+        im.onload = () => {
+          onImage(theme, i, isFrame);
+          settle();
+        };
+        im.onerror = settle;
+        im.src = src;
+      };
+      start(set.frames[i]!, frameUrl(dir, i), true);
+      layers.forEach((l, k) => start(set.cuts[k]![i]!, frameUrl(dir + l.suffix, i), false));
+    }
+
+    // Feeds the queues, the theme being switched to first, then the shown one.
+    function pump() {
+      while (!stopped && inFlight < MAX_IN_FLIGHT) {
+        const theme = ([pending, themeNow, "dark", "light"] as (Theme | null)[]).find(
+          (t) => t && queues[t]?.length,
+        );
+        if (!theme) return;
+        const i = queues[theme]!.shift()!;
+        inFlight++;
+        loadFrame(theme, i, () => {
+          inFlight--;
+          pump();
+        });
+      }
     }
 
     function onImage(theme: Theme, i: number, isFrame: boolean) {
@@ -261,8 +308,14 @@ function Index() {
 
     // Loads a theme's sequence, starting with the frame needed right now.
     function loadSet(theme: Theme, first: number) {
-      if (sets[theme]) return;
-      const { dir, count } = SEQUENCES[theme];
+      if (sets[theme]) {
+        // Already loading: fetch the frame needed now before the others.
+        const q = queues[theme];
+        const k = q ? q.indexOf(first) : -1;
+        if (k > 0) q!.unshift(q!.splice(k, 1)[0]!);
+        return;
+      }
+      const { count } = SEQUENCES[theme];
       const blank = () => Array.from({ length: count }, () => new Image());
       const set: FrameSet = { frames: blank(), cuts: layers.map(blank) };
       sets[theme] = set;
@@ -276,18 +329,20 @@ function Index() {
             ...rest.filter((i) => i % 2 === 0 && i % 8 !== 0),
             ...rest.filter((i) => i % 2 !== 0),
           ];
-      order.forEach((i) => {
-        const im = set.frames[i]!;
-        im.decoding = "async";
-        im.onload = () => onImage(theme, i, true);
-        im.src = frameUrl(dir, i);
-        layers.forEach((l, k) => {
-          const cut = set.cuts[k]![i]!;
-          cut.decoding = "async";
-          cut.onload = () => onImage(theme, i, false);
-          cut.src = frameUrl(dir + l.suffix, i);
-        });
-      });
+      const [head, ...tail] = order;
+      // The frame on screen comes alone and first; the rest follow once it's in.
+      loadFrame(
+        theme,
+        head!,
+        () => {
+          queues[theme] = tail;
+          // On first load, let the page reveal itself before the bulk download
+          // starts; a theme switch carries on right away.
+          if (theme === pending) pump();
+          else setTimeout(pump, 500);
+        },
+        true,
+      );
     }
 
     function trySwitch() {
