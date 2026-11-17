@@ -530,12 +530,13 @@ function Index() {
     }
 
     // Plays the link's gesture and returns how many ms are left until his
-    // finger touches the card (0 when it already has, or can't play).
+    // finger has rested on the card, i.e. the end of the card's full glow
+    // (0 when it already has, or can't play).
     playRef.current = (link) => {
       const cue = cues[link];
       if (!cue) return 0;
       const { seg } = cue;
-      const touch = cue.glow[1];
+      const touch = cue.glow[2];
       const canPlay = usingFrames() ? drawn >= 0 : video.readyState >= 2;
       if (reduce.matches || !canPlay) return 0;
       // Already performing this gesture (e.g. the pointer re-entered the card).
@@ -660,15 +661,15 @@ function Index() {
     };
   }, []);
 
-  // The link opens once his finger touches the card, on touch and with a mouse
-  // alike. It must open within the time the browser still counts as part of
-  // the tap/click: about 1 s in Safari and every iPhone browser (WebKit),
+  // The link opens once his finger has rested on the card, on touch and with a
+  // mouse alike. It must open within the time the browser still counts as part
+  // of the tap/click: about 1 s in Safari and every iPhone browser (WebKit),
   // 5 s elsewhere. Past that WebKit blocks the new tab, and a same-tab visit
   // isn't kept in history, so "back" skipped this page.
   const webkit = typeof navigator !== "undefined" && navigator.vendor === "Apple Computer, Inc.";
   function onCardClick(e: MouseEvent<HTMLAnchorElement>, i: number) {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-    const wait = Math.min(playRef.current(i), webkit ? 900 : 1300);
+    const wait = Math.min(playRef.current(i), webkit ? 980 : 1300);
     if (wait < 60) return;
     e.preventDefault();
     const href = e.currentTarget.href;
