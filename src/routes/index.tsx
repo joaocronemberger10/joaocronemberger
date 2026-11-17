@@ -181,7 +181,6 @@ function Index() {
   const cardRefs = useRef<(HTMLElement | null)[]>([]);
   const playRef = useRef<(link: number) => number>(() => 0);
   const navTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const pointerType = useRef("mouse");
   const hoverTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const themeRef = useRef<(theme: Theme) => void>(() => {});
   const [theme, setTheme] = useState<Theme>("dark");
@@ -661,19 +660,15 @@ function Index() {
     };
   }, []);
 
-  // On touch there is no hover: the tap plays the gesture while the link opens
-  // in a new tab right away. Opening it later from script made Safari treat the
-  // visit as a redirect, so "back" skipped this page.
-  // With a mouse the link opens once his finger touches the card. The new tab
-  // is opened within ~1.3 s of the click so browsers still count it as the
-  // user's click and don't block it.
+  // The link opens once his finger touches the card, on touch and with a mouse
+  // alike. It must open within the time the browser still counts as part of
+  // the tap/click: about 1 s in Safari and every iPhone browser (WebKit),
+  // 5 s elsewhere. Past that WebKit blocks the new tab, and a same-tab visit
+  // isn't kept in history, so "back" skipped this page.
+  const webkit = typeof navigator !== "undefined" && navigator.vendor === "Apple Computer, Inc.";
   function onCardClick(e: MouseEvent<HTMLAnchorElement>, i: number) {
-    if (pointerType.current === "touch") {
-      playRef.current(i);
-      return;
-    }
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-    const wait = Math.min(playRef.current(i), 1300);
+    const wait = Math.min(playRef.current(i), webkit ? 900 : 1300);
     if (wait < 60) return;
     e.preventDefault();
     const href = e.currentTarget.href;
@@ -743,7 +738,6 @@ function Index() {
                     target="_blank"
                     rel="noopener"
                     style={{ animationDelay: 180 + i * 120 + "ms" }}
-                    onPointerDown={(e) => (pointerType.current = e.pointerType)}
                     onPointerEnter={(e) => {
                       if (e.pointerType !== "mouse") return;
                       // Small hover intent so sweeping across the cards doesn't
