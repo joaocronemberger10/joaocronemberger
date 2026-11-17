@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -77,24 +77,44 @@ const MEDIA = {
       { seg: [7.1, 10], glow: [7.7, 7.88, 8.08, 8.6] },
     ] as Cue[],
   },
+  // Light-studio edit of the mobile footage: same gestures, slightly shorter.
+  mobileLight: {
+    cues: [
+      { seg: [2.6, 4.9], glow: [3.25, 3.4, 3.6, 3.8] },
+      { seg: [4.9, 7.0], glow: [5.5, 5.6, 5.85, 6.0] },
+      { seg: [7.0, 9.7], glow: [7.55, 7.7, 7.9, 8.0] },
+    ] as Cue[],
+  },
 };
 
 // Mobile scrubs a WebP frame sequence on a canvas instead of seeking a video:
 // iOS seeks video coarsely, which made the scroll animation jump.
 const FRAMES = {
-  count: 240,
   fps: 24,
-  url: (i: number) => `/media/frames/mobile/${String(i + 1).padStart(3, "0")}.webp`,
-  // Per-frame cutouts of just his hand (transparent elsewhere), drawn on a
-  // canvas above the cards so the hand rests on / taps the cards instead of
-  // passing behind them. Covers x 50–80%, y 27–62% of the frame (see .hand).
-  hand: (i: number) => `/media/frames/mobile-hand/${String(i + 1).padStart(3, "0")}.webp`,
-  // Same idea for his head (x 10–64%, y 5–20%, see .headl): drawn above the big
-  // name so his hair passes in front of the letters, like a magazine cover.
-  head: (i: number) => `/media/frames/mobile-head/${String(i + 1).padStart(3, "0")}.webp`,
   // The name lights up with the finger snap at the start of the footage.
   reveal: [0.9, 1.9] as const,
 };
+
+type Theme = "dark" | "light";
+const THEME_KEY = "jc-theme";
+
+// One frame sequence per theme, each with per-frame cutouts of his hand and
+// head (transparent elsewhere). The cutouts are drawn on canvases above the
+// page UI so the hand rests on / taps the cards (x 50–80%, y 27–62%, see .hand)
+// and his hair passes in front of the big name (x 10–64%, y 5–20%, see .headl).
+const SEQUENCES: Record<Theme, { dir: string; count: number; cues: Cue[] }> = {
+  dark: { dir: "/media/frames/mobile", count: 240, cues: MEDIA.mobile.cues },
+  light: { dir: "/media/frames/mobile-light", count: 233, cues: MEDIA.mobileLight.cues },
+};
+const frameUrl = (dir: string, i: number) => `${dir}/${String(i + 1).padStart(3, "0")}.webp`;
+
+function storedTheme(): Theme {
+  try {
+    return localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark";
+  } catch {
+    return "dark";
+  }
+}
 
 const LINKS = [
   {
@@ -144,6 +164,11 @@ function Index() {
   const playRef = useRef<(link: number, navHref?: string) => void>(() => {});
   const pointerType = useRef("mouse");
   const hoverTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const themeRef = useRef<(theme: Theme) => void>(() => {});
+  const [theme, setTheme] = useState<Theme>("dark");
+
+  // The saved choice is only readable in the browser; the server renders dark.
+  useEffect(() => setTheme(storedTheme()), []);
 
   useEffect(() => {
     const track = trackRef.current;
@@ -158,24 +183,25 @@ function Index() {
     type Layer = {
       el: HTMLCanvasElement;
       ctx: CanvasRenderingContext2D;
-      url: (i: number) => string;
+      suffix: string;
       imgs: HTMLImageElement[];
       drawn: number;
     };
     const layers: Layer[] = [];
-    for (const [el, url] of [
-      [frontRef.current, FRAMES.hand],
-      [headRef.current, FRAMES.head],
+    for (const [el, suffix] of [
+      [frontRef.current, "-hand"],
+      [headRef.current, "-head"],
     ] as const) {
       const c = el?.getContext("2d");
-      if (el && c) layers.push({ el, ctx: c, url, imgs: [], drawn: -1 });
+      if (el && c) layers.push({ el, ctx: c, suffix, imgs: [], drawn: -1 });
     }
 
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
     const desktop = matchMedia(DESKTOP_MQ);
     let objectUrl: string | null = null;
     let loadId = 0;
-    let cues = MEDIA.mobile.cues;
+    let seq = SEQUENCES[storedTheme()];
+    let cues = seq.cues;
     let frames: HTMLImageElement[] = [];
     let drawn = -1;
     let lit = -1;
@@ -188,12 +214,12 @@ function Index() {
     function loadFrames() {
       unload();
       drawn = -1;
-      frames = Array.from({ length: FRAMES.count }, () => new Image());
+      frames = Array.from({ length: seq.count }, () => new Image());
       layers.forEach((l) => {
         l.drawn = -1;
-        l.imgs = Array.from({ length: FRAMES.count }, () => new Image());
+        l.imgs = Array.from({ length: seq.count }, () => new Image());
       });
-      const rest = Array.from({ length: FRAMES.count - 1 }, (_, i) => i + 1);
+      const rest = Array.from({ length: seq.count - 1 }, (_, i) => i + 1);
       // Coarse-to-fine so scrubbing works early: first frame, every 8th, evens, odds.
       const order = reduce.matches
         ? [0]
@@ -210,17 +236,17 @@ function Index() {
           if (drawn < 0 || Math.abs(i - frameAt(shown)) < Math.abs(drawn - frameAt(shown)))
             drawFrame(shown, true);
         };
-        im.src = FRAMES.url(i);
+        im.src = frameUrl(seq.dir, i);
         layers.forEach((l) => {
           const cut = l.imgs[i]!;
           cut.decoding = "async";
           cut.onload = () => i === drawn && drawFrame(shown, true);
-          cut.src = l.url(i);
+          cut.src = frameUrl(seq.dir + l.suffix, i);
         });
       });
     }
 
-    const frameAt = (t: number) => clamp(Math.round(t * FRAMES.fps), 0, FRAMES.count - 1);
+    const frameAt = (t: number) => clamp(Math.round(t * FRAMES.fps), 0, seq.count - 1);
     const ready = (im?: HTMLImageElement) => !!im?.complete && !!im.naturalWidth;
 
     function fit(c: HTMLCanvasElement, dpr: number) {
@@ -235,7 +261,7 @@ function Index() {
     function drawFrame(t: number, force = false) {
       const want = frameAt(t);
       let i = -1;
-      for (let d = 0; d < FRAMES.count && i < 0; d++) {
+      for (let d = 0; d < seq.count && i < 0; d++) {
         if (ready(frames[want - d])) i = want - d;
         else if (ready(frames[want + d])) i = want + d;
       }
@@ -265,7 +291,7 @@ function Index() {
 
     function load() {
       const m = desktop.matches ? MEDIA.desktop : null;
-      cues = m ? m.cues : MEDIA.mobile.cues;
+      cues = m ? m.cues : seq.cues;
       const id = ++loadId;
       if (!m) {
         video!.removeAttribute("src");
@@ -435,6 +461,15 @@ function Index() {
       raf = requestAnimationFrame(tick);
     }
 
+    themeRef.current = (next) => {
+      if (SEQUENCES[next] === seq) return;
+      seq = SEQUENCES[next];
+      if (!desktop.matches) {
+        cues = seq.cues;
+        loadFrames();
+      }
+    };
+
     const onMotion = () => location.reload();
     const onResize = () => usingFrames() && drawFrame(shown, true);
     addEventListener("resize", onResize);
@@ -469,7 +504,7 @@ function Index() {
   }
 
   return (
-    <div className="jc">
+    <div className="jc" data-theme={theme}>
       <main className="scrub" ref={trackRef}>
         <div className="stage">
           <div className="film">
@@ -583,6 +618,39 @@ function Index() {
               </footer>
             </div>
           </div>
+
+          {/* Theme switch (mobile): white sun = light, neon eclipse = dark. */}
+          <button
+            type="button"
+            className="tgl"
+            role="switch"
+            aria-checked={theme === "dark"}
+            aria-label="Modo escuro"
+            onClick={(e) => {
+              const next: Theme = theme === "dark" ? "light" : "dark";
+              setTheme(next);
+              themeRef.current(next);
+              try {
+                localStorage.setItem(THEME_KEY, next);
+              } catch {
+                /* private mode: the choice just isn't remembered */
+              }
+              const b = e.currentTarget;
+              if (next === "dark") {
+                b.classList.remove("flash");
+                void b.offsetWidth;
+                b.classList.add("flash");
+              }
+            }}
+          >
+            <span className="bloom" />
+            <span className="liquid" />
+            <span className="burst" />
+            <span className="knob">
+              <span className="corona" />
+              <span className="disc" />
+            </span>
+          </button>
 
           <div className="hint" ref={hintRef} aria-hidden="true">
             <span>Role</span>
