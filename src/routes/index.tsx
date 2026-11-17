@@ -167,7 +167,7 @@ function envelope(t: number, [a, b, c, d]: readonly [number, number, number, num
   return 1;
 }
 
-type Play = { end: number; navAt: number; href: string };
+type Play = { end: number };
 
 function Index() {
   const trackRef = useRef<HTMLElement | null>(null);
@@ -179,7 +179,7 @@ function Index() {
   const coverRef = useRef<HTMLDivElement | null>(null);
   const hintRef = useRef<HTMLDivElement | null>(null);
   const cardRefs = useRef<(HTMLElement | null)[]>([]);
-  const playRef = useRef<(link: number, navHref?: string) => void>(() => {});
+  const playRef = useRef<(link: number) => void>(() => {});
   const pointerType = useRef("mouse");
   const hoverTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const themeRef = useRef<(theme: Theme) => void>(() => {});
@@ -239,6 +239,7 @@ function Index() {
     // A theme the visitor asked for that is still loading; the page keeps the
     // current one until the new footage can be shown, then swaps all at once.
     let pending: Theme | null = null;
+    let pendingSince = 0;
     let seq = SEQUENCES[themeNow];
     let cues = seq.cues;
     let drawn = -1;
@@ -409,14 +410,17 @@ function Index() {
     function tryVideoSwitch() {
       if (!pending) return;
       const v = videos[pending];
-      if (!reduce.matches) {
+      const at = play ? video.currentTime : shown;
+      // Some browsers decode a hidden video lazily; never wait more than ~1.5 s.
+      const overdue = performance.now() - pendingSince > 1500 && v.readyState >= 1;
+      if (!reduce.matches && !overdue) {
         if (v.readyState < 2 || v.seeking) return;
-        const at = play ? video.currentTime : shown;
         if (Math.abs(v.currentTime - at) > 0.03) {
           v.currentTime = at;
           return;
         }
       }
+      if (overdue && Math.abs(v.currentTime - at) > 0.03) v.currentTime = at;
       if (play) stopPlay();
       video.pause();
       themeNow = pending;
@@ -453,8 +457,6 @@ function Index() {
       lastY = scrollY;
       hint!.style.opacity = (1 - clamp(p / 0.06, 0, 1)).toFixed(2);
       if (!dy || total <= 0) return;
-      // A tap is about to open a link: let the gesture finish.
-      if (play?.href) return;
       if (play) stopPlay();
       target = clamp(target + (dy / total) * END, 0, END);
     }
@@ -472,18 +474,15 @@ function Index() {
       shown = target = video.currentTime;
     }
 
-    playRef.current = (link, navHref = "") => {
+    playRef.current = (link) => {
       const cue = cues[link];
       if (!cue) return;
       const { seg } = cue;
       const canPlay = usingFrames() ? drawn >= 0 : video.readyState >= 2;
-      if (reduce.matches || !canPlay) {
-        if (navHref) location.assign(navHref);
-        return;
-      }
+      if (reduce.matches || !canPlay) return;
       // Already performing this gesture (e.g. the pointer re-entered the card).
-      if (play && play.end === seg[1] && !navHref) return;
-      play = { end: seg[1], navAt: cue.glow[2], href: navHref };
+      if (play && play.end === seg[1]) return;
+      play = { end: seg[1] };
       if (usingFrames()) {
         playT = seg[0];
         return;
@@ -491,7 +490,6 @@ function Index() {
       video.currentTime = seg[0];
       video.play().catch(() => {
         play = null;
-        if (navHref) location.assign(navHref);
       });
     };
 
@@ -508,11 +506,6 @@ function Index() {
           drawFrame(playT);
         }
         now = seq ? playT : video.currentTime;
-        if (play.href && now >= play.navAt) {
-          const href = play.href;
-          play.href = "";
-          location.assign(href);
-        }
         if (now >= play.end || (!seq && video.ended)) stopPlay();
       } else if (usingFrames()) {
         // Exponential glide toward the scroll target (as on studiouix.com).
@@ -567,6 +560,7 @@ function Index() {
     themeRef.current = (next) => {
       pending = next === themeNow ? null : next;
       if (!pending) return;
+      pendingSince = performance.now();
       if (desktop.matches) {
         loadVideo(next);
         tryVideoSwitch();
@@ -602,14 +596,11 @@ function Index() {
     };
   }, []);
 
-  function onCardClick(e: React.MouseEvent<HTMLAnchorElement>, i: number) {
-    const l = LINKS[i]!;
-    // On touch there is no hover: play the gesture first, open the link once
-    // the avatar has selected the card.
-    if (pointerType.current === "touch") {
-      e.preventDefault();
-      playRef.current(i, l.href);
-    }
+  // On touch there is no hover: the tap plays the gesture while the link opens
+  // in a new tab right away. Opening it later from script made Safari treat the
+  // visit as a redirect, so "back" skipped this page.
+  function onCardClick(i: number) {
+    if (pointerType.current === "touch") playRef.current(i);
   }
 
   return (
@@ -682,7 +673,7 @@ function Index() {
                     onFocus={(e) => {
                       if (e.currentTarget.matches(":focus-visible")) playRef.current(i);
                     }}
-                    onClick={(e) => onCardClick(e, i)}
+                    onClick={() => onCardClick(i)}
                   >
                     <span className="num" aria-hidden="true">
                       {l.num}
