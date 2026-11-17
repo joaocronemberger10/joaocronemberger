@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -26,6 +27,12 @@ export const Route = createFileRoute("/")({
     ],
     links: [{ rel: "canonical", href: "https://joaocronemberger.app/" }],
     scripts: [
+      {
+        // Runs before first paint so a visitor who chose the light theme
+        // doesn't see the dark loader flash first.
+        children:
+          "try{if(localStorage.getItem('jc-theme')==='light')document.documentElement.classList.add('jc-light')}catch(e){}",
+      },
       {
         type: "application/ld+json",
         children: JSON.stringify({
@@ -166,9 +173,18 @@ function Index() {
   const hoverTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const themeRef = useRef<(theme: Theme) => void>(() => {});
   const [theme, setTheme] = useState<Theme>("dark");
+  // What the switch shows: it answers the tap at once, while the page itself
+  // changes theme only when the new footage is ready.
+  const [wanted, setWanted] = useState<Theme>("dark");
+  // The scene stays behind a loader until the first image of the avatar can be
+  // shown, so the page comes in as a whole instead of piece by piece.
+  const [ready, setReady] = useState(false);
 
   // The saved choice is only readable in the browser; the server renders dark.
-  useEffect(() => setTheme(storedTheme()), []);
+  useLayoutEffect(() => {
+    setTheme(storedTheme());
+    setWanted(storedTheme());
+  }, []);
 
   useEffect(() => {
     const track = trackRef.current;
@@ -184,7 +200,6 @@ function Index() {
       el: HTMLCanvasElement;
       ctx: CanvasRenderingContext2D;
       suffix: string;
-      imgs: HTMLImageElement[];
       drawn: number;
     };
     const layers: Layer[] = [];
@@ -193,61 +208,90 @@ function Index() {
       [headRef.current, "-head"],
     ] as const) {
       const c = el?.getContext("2d");
-      if (el && c) layers.push({ el, ctx: c, suffix, imgs: [], drawn: -1 });
+      if (el && c) layers.push({ el, ctx: c, suffix, drawn: -1 });
     }
 
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
     const desktop = matchMedia(DESKTOP_MQ);
     let objectUrl: string | null = null;
     let loadId = 0;
-    let seq = SEQUENCES[storedTheme()];
+    // Each theme's frames are kept once loaded, so switching back is instant.
+    type FrameSet = { frames: HTMLImageElement[]; cuts: HTMLImageElement[][] };
+    const sets: Partial<Record<Theme, FrameSet>> = {};
+    let themeNow = storedTheme();
+    // A theme the visitor asked for that is still loading; the page keeps the
+    // current one until the new footage can be shown, then swaps all at once.
+    let pending: Theme | null = null;
+    let seq = SEQUENCES[themeNow];
     let cues = seq.cues;
-    let frames: HTMLImageElement[] = [];
     let drawn = -1;
     let lit = -1;
 
     function unload() {
-      frames.forEach((im) => (im.onload = null));
-      layers.forEach((l) => l.imgs.forEach((im) => (im.onload = null)));
+      for (const set of Object.values(sets))
+        [set.frames, ...set.cuts].forEach((imgs) => imgs.forEach((im) => (im.onload = null)));
     }
 
-    function loadFrames() {
-      unload();
-      drawn = -1;
-      frames = Array.from({ length: seq.count }, () => new Image());
-      layers.forEach((l) => {
-        l.drawn = -1;
-        l.imgs = Array.from({ length: seq.count }, () => new Image());
-      });
-      const rest = Array.from({ length: seq.count - 1 }, (_, i) => i + 1);
-      // Coarse-to-fine so scrubbing works early: first frame, every 8th, evens, odds.
+    function onImage(theme: Theme, i: number, isFrame: boolean) {
+      if (theme === pending) return trySwitch();
+      if (theme !== themeNow) return;
+      const want = frameAt(shown);
+      if (isFrame ? drawn < 0 || Math.abs(i - want) < Math.abs(drawn - want) : i === drawn)
+        drawFrame(shown, true);
+    }
+
+    // Loads a theme's sequence, starting with the frame needed right now.
+    function loadSet(theme: Theme, first: number) {
+      if (sets[theme]) return;
+      const { dir, count } = SEQUENCES[theme];
+      const blank = () => Array.from({ length: count }, () => new Image());
+      const set: FrameSet = { frames: blank(), cuts: layers.map(blank) };
+      sets[theme] = set;
+      const rest = Array.from({ length: count }, (_, i) => i).filter((i) => i !== first);
+      // Then coarse-to-fine so scrubbing works early: every 8th, evens, odds.
       const order = reduce.matches
-        ? [0]
+        ? [first]
         : [
-            0,
+            first,
             ...rest.filter((i) => i % 8 === 0),
             ...rest.filter((i) => i % 2 === 0 && i % 8 !== 0),
             ...rest.filter((i) => i % 2 !== 0),
           ];
       order.forEach((i) => {
-        const im = frames[i]!;
+        const im = set.frames[i]!;
         im.decoding = "async";
-        im.onload = () => {
-          if (drawn < 0 || Math.abs(i - frameAt(shown)) < Math.abs(drawn - frameAt(shown)))
-            drawFrame(shown, true);
-        };
-        im.src = frameUrl(seq.dir, i);
-        layers.forEach((l) => {
-          const cut = l.imgs[i]!;
+        im.onload = () => onImage(theme, i, true);
+        im.src = frameUrl(dir, i);
+        layers.forEach((l, k) => {
+          const cut = set.cuts[k]![i]!;
           cut.decoding = "async";
-          cut.onload = () => i === drawn && drawFrame(shown, true);
-          cut.src = frameUrl(seq.dir + l.suffix, i);
+          cut.onload = () => onImage(theme, i, false);
+          cut.src = frameUrl(dir + l.suffix, i);
         });
       });
     }
 
+    function trySwitch() {
+      if (!pending) return;
+      const set = sets[pending];
+      const next = SEQUENCES[pending];
+      const i = clamp(Math.round(shown * FRAMES.fps), 0, next.count - 1);
+      if (!set || !ready(set.frames[i]) || !set.cuts.every((c) => ready(c[i]))) return;
+      themeNow = pending;
+      pending = null;
+      seq = next;
+      cues = seq.cues;
+      drawn = -1;
+      layers.forEach((l) => (l.drawn = -1));
+      // Colours, text and footage change in the same paint.
+      flushSync(() => setTheme(themeNow));
+      drawFrame(shown, true);
+    }
+
     const frameAt = (t: number) => clamp(Math.round(t * FRAMES.fps), 0, seq.count - 1);
-    const ready = (im?: HTMLImageElement) => !!im?.complete && !!im.naturalWidth;
+    function ready(im?: HTMLImageElement) {
+      return !!im?.complete && !!im.naturalWidth;
+    }
 
     function fit(c: HTMLCanvasElement, dpr: number) {
       const w = Math.round(c.clientWidth * dpr);
@@ -259,6 +303,9 @@ function Index() {
     }
 
     function drawFrame(t: number, force = false) {
+      const set = sets[themeNow];
+      if (!set) return;
+      const { frames } = set;
       const want = frameAt(t);
       let i = -1;
       for (let d = 0; d < seq.count && i < 0; d++) {
@@ -273,8 +320,8 @@ function Index() {
       ctx!.drawImage(im, 0, 0, canvas!.width, canvas!.height);
 
       // Only the cutout made for this exact frame lines up with it.
-      for (const l of layers) {
-        const cut = l.imgs[i];
+      for (const [k, l] of layers.entries()) {
+        const cut = set.cuts[k]![i];
         if (fit(l.el, Math.min(devicePixelRatio || 1, 2))) l.drawn = -1;
         if (l.drawn === i && ready(cut)) continue;
         l.ctx.clearRect(0, 0, l.el.width, l.el.height);
@@ -283,6 +330,7 @@ function Index() {
           l.drawn = i;
         } else l.drawn = -1;
       }
+      if (layers.every((l) => l.drawn === i)) setReady(true);
 
       const [r0, r1] = FRAMES.reveal;
       const glow = Number(ease(clamp((t - r0) / (r1 - r0), 0, 1)).toFixed(3));
@@ -297,13 +345,16 @@ function Index() {
         video!.removeAttribute("src");
         video!.removeAttribute("poster");
         video!.load();
-        loadFrames();
+        drawn = -1;
+        loadSet(themeNow, frameAt(shown));
         return;
       }
-      frames = [];
       const webm = video!.canPlayType('video/webm; codecs="vp9"') !== "";
       const src = m.src + (webm ? ".webm" : ".mp4");
       video!.poster = m.poster;
+      const poster = new Image();
+      poster.onload = () => id === loadId && setReady(true);
+      poster.src = m.poster;
       if (reduce.matches) {
         video!.removeAttribute("src");
         video!.load();
@@ -429,6 +480,8 @@ function Index() {
           video!.currentTime = shown;
       }
 
+      trySwitch();
+
       cues.forEach((c, i) => {
         const g = envelope(now, c.glow);
         if (lastGlow[i] !== undefined && Math.abs(lastGlow[i] - g) < 0.004) return;
@@ -462,18 +515,26 @@ function Index() {
     }
 
     themeRef.current = (next) => {
-      if (SEQUENCES[next] === seq) return;
-      seq = SEQUENCES[next];
-      if (!desktop.matches) {
-        cues = seq.cues;
-        loadFrames();
+      if (next === themeNow || desktop.matches) {
+        pending = null;
+        if (next !== themeNow) {
+          themeNow = next;
+          seq = SEQUENCES[next];
+          setTheme(next);
+        }
+        return;
       }
+      pending = next;
+      loadSet(next, clamp(Math.round(shown * FRAMES.fps), 0, SEQUENCES[next].count - 1));
+      trySwitch();
     };
 
     const onMotion = () => location.reload();
     const onResize = () => usingFrames() && drawFrame(shown, true);
     addEventListener("resize", onResize);
     video.addEventListener("loadeddata", onLoaded);
+    // Never leave the page behind the loader if an image fails or is very slow.
+    const failsafe = setTimeout(() => setReady(true), 6000);
     addEventListener("scroll", onScroll, { passive: true });
 
     desktop.addEventListener("change", start);
@@ -482,6 +543,7 @@ function Index() {
 
     return () => {
       cancelAnimationFrame(raf);
+      clearTimeout(failsafe);
       loadId++;
       video.removeEventListener("loadeddata", onLoaded);
       removeEventListener("scroll", onScroll);
@@ -504,7 +566,7 @@ function Index() {
   }
 
   return (
-    <div className="jc" data-theme={theme}>
+    <div className={ready ? "jc ready" : "jc"} data-theme={theme}>
       <main className="scrub" ref={trackRef}>
         <div className="stage">
           <div className="film">
@@ -619,37 +681,30 @@ function Index() {
             </div>
           </div>
 
-          {/* Theme switch (mobile): white sun = light, neon eclipse = dark. */}
+          <div className="loader" aria-hidden="true">
+            <span className="loader-mark">JC</span>
+            <span className="loader-bar" />
+          </div>
+
+          {/* Theme switch (mobile): sun = light, crescent moon = dark. */}
           <button
             type="button"
             className="tgl"
             role="switch"
-            aria-checked={theme === "dark"}
+            aria-checked={wanted === "dark"}
             aria-label="Modo escuro"
             onClick={(e) => {
-              const next: Theme = theme === "dark" ? "light" : "dark";
-              setTheme(next);
+              const next: Theme = wanted === "dark" ? "light" : "dark";
+              setWanted(next);
               themeRef.current(next);
               try {
                 localStorage.setItem(THEME_KEY, next);
               } catch {
                 /* private mode: the choice just isn't remembered */
               }
-              const b = e.currentTarget;
-              if (next === "dark") {
-                b.classList.remove("flash");
-                void b.offsetWidth;
-                b.classList.add("flash");
-              }
             }}
           >
-            <span className="bloom" />
-            <span className="liquid" />
-            <span className="burst" />
-            <span className="knob">
-              <span className="corona" />
-              <span className="disc" />
-            </span>
+            <span className="knob" />
           </button>
 
           <div className="hint" ref={hintRef} aria-hidden="true">
