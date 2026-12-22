@@ -21,6 +21,10 @@ Página pessoal em que o avatar aponta, toca e abre cada link conforme a rolagem
   </tr>
 </table>
 
+## Em movimento
+
+![O avatar toca cada cartão conforme a rolagem](docs/screenshots/demo.gif)
+
 ## Sobre
 
 Uma alternativa autoral às páginas de links prontas. Em vez de uma lista de botões, a rolagem conduz uma cena filmada, sincronizada com os cartões.
