@@ -56,9 +56,9 @@ bun run dev
 
 ## Autor
 
-**João Cronemberger**, engenheiro civil, pós-graduando em IA e Machine Learning e fundador da [StudioUIX](https://studiouix.com).
+**João Cronemberger**, engenheiro civil, pós-graduado em IA e Machine Learning e fundador da [StudioUIX](https://studiouix.com).
 
-[Site](https://joaocronemberger.app) · [GitHub](https://github.com/joaocronemberger10) · [Instagram](https://instagram.com/joao_cronemberger) · [contato@studiouix.com](mailto:contato@studiouix.com)
+[Site](https://joaocronemberger.app) · [GitHub](https://github.com/joaocronemberger10) · [Instagram @joao_cronemberger](https://instagram.com/joao_cronemberger) · [Instagram @studiouix_](https://instagram.com/studiouix_) · [contato@studiouix.com](mailto:contato@studiouix.com)
 
 ## Licença
 
