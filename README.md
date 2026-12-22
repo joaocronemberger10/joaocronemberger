@@ -23,7 +23,7 @@ Página pessoal em que o avatar aponta, toca e abre cada link conforme a rolagem
 
 ## Em movimento
 
-![O avatar toca cada cartão conforme a rolagem](docs/screenshots/demo.gif)
+<p align="center"><img src="docs/screenshots/demo.gif" alt="O avatar toca cada cartão conforme a rolagem" width="100%" /></p>
 
 ## Sobre
 
