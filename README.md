@@ -1,27 +1,65 @@
-# João's Link Hub
+<div align="center">
 
-Vamos criar um site pessoal (link-in-bio) para João Cronemberger. Por enquanto crie apenas um projeto em branco simples com uma página inicial mínima — eu vou enviar o código completo (HTML/CSS/JS) em uma próxima mensagem para você implementar exatamente como está, adaptado para React/Vite com Tailwind.
+# joaocronemberger.app
 
-This project was built with [Lovable](https://lovable.dev).
+**Um link na bio que se comporta como cena de cinema.**
 
-## Build with Lovable
+Página pessoal em que o avatar aponta, toca e abre cada link conforme a rolagem.
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/69668d48-8cb4-4739-861b-5684fecef03a).
+![React](https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white) ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white) ![TanStack](https://img.shields.io/badge/TanStack-Start-FF4154) ![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+[**Ver o site**](https://joaocronemberger.app) · [Como funciona](#como-funciona) · [Estrutura](#estrutura) · [Rodar localmente](#rodar-localmente)
 
-## Development
+</div>
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+---
 
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+<table>
+  <tr>
+    <td width="76%"><img src="docs/screenshots/desktop.jpg" alt="Página de links no computador" /></td>
+    <td width="24%"><img src="docs/screenshots/mobile.jpg" alt="Página de links no celular" /></td>
+  </tr>
+</table>
+
+## Sobre
+
+Uma alternativa autoral às páginas de links prontas. Em vez de uma lista de botões, a rolagem conduz uma cena filmada, sincronizada com os cartões.
+
+> **In English:** a cinematic link-in-bio page. Scrolling drives a filmed scene in which the avatar points at and taps each link. Built with React 19 and TanStack Start.
+
+## Como funciona
+
+- **Vídeo sincronizado no computador:** cada link tem um trecho de gesto e um momento de brilho próprios.
+- **Quadros em canvas no celular:** uma sequência WebP substitui o vídeo, porque o iOS avança vídeo de forma imprecisa e a animação saltava.
+- **Camadas de profundidade:** recortes da mão e do cabelo passam na frente dos cartões e do nome.
+- **Carregamento progressivo:** primeiro o quadro necessário, depois os demais, no máximo 8 por vez.
+- **Temas claro e escuro:** cada um com sua própria filmagem, trocados só quando a nova está pronta.
+- **Acessibilidade:** com movimento reduzido, a sequência completa não é carregada.
+
+## Estrutura
+
+| Caminho | Função |
+| --- | --- |
+| `src/routes/index.tsx` | Cena, sincronização e links |
+| `src/styles.css` | Layout e temas |
+| `public/media/` | Vídeos para computador |
+| `public/media/frames/` | Sequências de quadros e recortes para celular |
+
+## Rodar localmente
+
+```bash
+git clone https://github.com/joaocronemberger10/joaocronemberger.git
+cd joaocronemberger
+bun install
+bun run dev
 ```
 
-<!-- sync test -->
+## Autor
 
+**João Cronemberger**, engenheiro civil, pós-graduando em IA e Machine Learning e fundador da [StudioUIX](https://studiouix.com).
+
+[Site](https://joaocronemberger.app) · [GitHub](https://github.com/joaocronemberger10) · [Instagram](https://instagram.com/joao_cronemberger) · [contato@studiouix.com](mailto:contato@studiouix.com)
+
+## Licença
+
+© 2026 João Cronemberger. Todos os direitos reservados. O código está público para fins de portfólio; uso, cópia ou redistribuição dependem de autorização.
